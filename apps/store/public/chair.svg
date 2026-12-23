@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 450">
+  <defs>
+    <linearGradient id="cloth" x2="0.7" y2="1">
+      <stop stop-color="#444746"/><stop offset="1" stop-color="#161817"/>
+    </linearGradient>
+    <linearGradient id="oak">
+      <stop stop-color="#93613a"/><stop offset=".5" stop-color="#cc9560"/><stop offset="1" stop-color="#855534"/>
+    </linearGradient>
+    <radialGradient id="shadow"><stop stop-opacity=".24"/><stop offset="1" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="#edeae3" d="M0 0h500v450H0z"/>
+  <ellipse cx="246" cy="380" rx="169" ry="31" fill="url(#shadow)"/>
+  <path fill="url(#oak)" d="M139 135h17l27 103-25 132h-10l15-136zM314 127h17l-13 105 13 120h-11l-21-122z"/>
+  <path fill="url(#cloth)" d="M123 98Q120 66 151 63Q220 49 309 65Q343 69 339 101L330 153Q326 175 297 170Q232 153 162 174Q136 179 132 153Z"/>
+  <path fill="url(#oak)" d="M204 239h22l-21 155h-11zM342 232h21l16 148h-11z"/>
+  <path fill="#171a18" d="M135 221h228v22q-1 19-28 20l-112 9q-29 2-48-10l-31-17q-10-6-9-24"/>
+  <path fill="url(#cloth)" d="M141 210q18-9 140-12 29-1 53 10l23 10q24 17-21 22l-121 9q-19 1-39-7l-34-13q-15-10-1-19"/>
+</svg>
