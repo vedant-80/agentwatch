@@ -5,3 +5,6 @@ strong { font-size: 1.15rem; letter-spacing: -.04em; }
 span { color: #89e8bd; }
 a { margin-left: auto; color: inherit; text-underline-offset: 4px; }
 iframe { border: 0; height: 100%; width: 100%; }
+header { flex-wrap: wrap; }
+.counts { display: flex; gap: 1.25rem; color: #bdcbd3; }
+.counts b { margin-left: .25rem; color: white; font-variant-numeric: tabular-nums; }

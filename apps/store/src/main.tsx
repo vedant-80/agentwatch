@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { publishCart, watchClicks } from "./bridge";
 import "./style.css";
 
 function Store() {
   const [quantity, setQuantity] = useState(0);
+  useEffect(watchClicks, []);
+  useEffect(() => {
+    if (quantity > 0) publishCart(quantity);
+  }, [quantity]);
+
   return (
     <>
       <header>
