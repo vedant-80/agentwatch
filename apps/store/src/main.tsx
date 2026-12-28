@@ -7,7 +7,7 @@ function Store() {
   return (
     <>
       <header>
-        <strong>Form &amp; Field</strong>
+        <strong>Chairly</strong>
         <span role="status">Cart ({quantity})</span>
       </header>
       <main>

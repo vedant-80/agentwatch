@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 for (const [app, port, title] of [
   ["web", 5173, "AgentWatch"],
-  ["store", 5174, "Form &amp; Field"],
+  ["store", 5174, "Chairly"],
 ]) {
   test(`${app} serves a standalone React entry on its assigned origin`, async (t) => {
     const server = await createServer({ root: `apps/${app}`, logLevel: "error" });
