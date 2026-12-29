@@ -34,6 +34,7 @@ describe("versioned store bridge",
     it.each([
       null, [], {}, { ...click, version: 2 }, { ...click, runId: "" },
       { ...click, stream: "store" }, { ...cart, stream: "browser" },
+      { ...click, type: "cart_updated" }, { ...cart, type: "click" },
       { ...cart, quantity: -1 }, { ...cart, quantity: 1.5 }, { ...cart, quantity: "1" },
       { ...click, x: NaN }, { ...click, y: Infinity }, { ...click, button: -1 },
       { ...click, operator: "human" }, { ...cart, prompt: "private" },

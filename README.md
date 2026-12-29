@@ -23,6 +23,8 @@ Both ports must be free. Stop both servers with Ctrl+C.
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm exec playwright install chromium
+pnpm exec playwright test
 ```
 
 Refresh AgentWatch to start a new run. Check the shell counters in order.
@@ -48,4 +50,4 @@ The standalone page does not publish events. Only totals stay in memory.
 - `packages/contracts` defines the two message formats and their validation tests.
 - `tests` checks local Vite origins and application entry points.
 - [Development milestones](docs/Development%20Milestones.md) tracks the planned sequence.
-  The six Markdown files in `docs/` are snapshots from Obsidian.
+  The repository owns implementation docs. See [decisions](docs/decisions) and [open questions](docs/open-questions.md).

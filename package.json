@@ -8,10 +8,12 @@
   "scripts": {
     "dev": "pnpm --parallel --filter './apps/*' run dev",
     "build": "pnpm -r run build",
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "tsc --noEmit && pnpm -r run typecheck",
     "test": "vitest run packages apps && node --test tests/*.test.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.0",

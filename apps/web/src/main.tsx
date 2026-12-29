@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { storeOrigin } from "../../../local-servers";
 import { readStoreMessage } from "./bridge";
@@ -47,7 +47,7 @@ function Shell() {
 
   /**
    * Name: subscribeToStore
-   * Purpose: Listen for messages while the current shell run is mounted.
+   * Purpose: Start receiving messages before the embedded store can be painted.
    * Inputs:
    *   - None
    *
@@ -85,7 +85,7 @@ function Shell() {
     }
     return unsubscribe;
   }
-  useEffect(subscribeToStore, [runId]);
+  useLayoutEffect(subscribeToStore, [runId]);
 
   return (
     <>

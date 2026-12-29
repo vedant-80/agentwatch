@@ -37,3 +37,9 @@ function add(operand1: number, operand2: number): number {
   return operand1 + operand2;
 }
 ```
+
+## Delivery workflow
+
+Work in milestone order. Keep one feature branch per milestone. Open PRs against the preceding branch while it is unmerged. Leave merging to the owner.
+
+For each feature, request separate high-reasoning reviews for refactoring and independent test quality. Verify the result after handoff. Preserve regression cases and observable assertions. Investigate failures instead of loosening expectations. Record decisions in docs/decisions, unresolved questions in docs/open-questions.md and verification links in docs/Development Milestones.md.

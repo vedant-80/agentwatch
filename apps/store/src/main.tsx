@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { publishCart, watchClicks } from "./bridge";
 import "./style.css";
@@ -27,7 +27,7 @@ function nextQuantity(quantity: number) {
  */
 function Store() {
   const [quantity, setQuantity] = useState(0);
-  useEffect(watchClicks, []);
+  useLayoutEffect(watchClicks, []);
 
   /**
    * Name: reportQuantity
