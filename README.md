@@ -2,7 +2,7 @@
 
 A desktop shopping experiment for comparing human and automated browsing.
 The shell embeds a one-chair store and shows separate counts of browser clicks and cart updates.
-The cart counter is local to each page. Recording and automated shopping come later.
+The cart counter is local to each page. A local bot demonstrates a separate browser.
 
 ## Run locally
 
@@ -11,11 +11,12 @@ Use Node.js 22.12+ and pnpm 10.28.2. With Corepack installed, run
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
 pnpm dev
 ```
 
 Open [AgentWatch](http://127.0.0.1:5173) or the [standalone store](http://127.0.0.1:5174).
-Both ports must be free. Stop both servers with Ctrl+C.
+The local browser runner also uses 127.0.0.1:5175. All three ports must be free. Stop both servers with Ctrl+C.
 
 ## Verify milestone 02
 
@@ -51,3 +52,10 @@ The standalone page does not publish events. Only totals stay in memory.
 - `tests` checks local Vite origins and application entry points.
 - [Development milestones](docs/Development%20Milestones.md) tracks the planned sequence.
   The repository owns implementation docs. See [decisions](docs/decisions) and [open questions](docs/open-questions.md).
+
+## Verify milestone 03
+
+Select **Run bot** in the shell. The local browser opens the product and adds one chair.
+Pointer and keyboard input over the preview should have no effect. The preview ends with
+two clicks and one chair. **Back to human** starts a new, empty store. The frame timing
+and memory readings are described in [the experiment notes](docs/decisions/0003-local-browser.md).

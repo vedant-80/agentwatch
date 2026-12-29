@@ -7,3 +7,8 @@ a { margin-left: auto; color: inherit; text-underline-offset: 4px; }
 iframe { border: 0; height: 100%; width: 100%; }
 .counts { display: flex; gap: 1.25rem; color: #bdcbd3; }
 .counts b { margin-left: .25rem; color: white; font-variant-numeric: tabular-nums; }
+button { background: #89e8bd; border: 0; border-radius: 5px; padding: .6rem 1rem; color: #102b29; cursor: pointer; font: inherit; }
+.viewer { display: grid; place-items: center; background: #10181d; }
+.screen { position: relative; width: min(100vw, (100dvh - 8rem) * 10 / 7); }
+.screen img { display: block; width: 100%; opacity: .84; }
+[data-cursor] { position: absolute; width: 15px; height: 15px; background: #113a30; border-radius: 50%; border: 2px solid #83ffc5; transform: translate(-50%, -50%); pointer-events: none; }
