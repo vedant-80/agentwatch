@@ -1,0 +1,11 @@
+{
+  "name": "@agentwatch/runner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "playwright": "1.65.0", "ws": "^8.18.0" },
+  "devDependencies": { "@types/ws": "^8.18.0" }
+}

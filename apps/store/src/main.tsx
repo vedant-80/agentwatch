@@ -26,6 +26,7 @@ function nextQuantity(quantity: number) {
  *   - A React element containing the product, cart status and Add to cart button.
  */
 function Store() {
+  const [details, setDetails] = useState(new URLSearchParams(location.search).get("fixture") !== "bot");
   const [quantity, setQuantity] = useState(0);
   useLayoutEffect(watchClicks, []);
 
@@ -56,6 +57,18 @@ function Store() {
     setQuantity(nextQuantity);
   }
 
+  /**
+   * Name: viewChair
+   * Purpose: Open the single product from the bot fixture results.
+   * Inputs:
+   *   - None
+   * Output:
+   *   - None (void)
+   */
+  function viewChair() {
+    setDetails(true);
+  }
+
   return (
     <>
       <header>
@@ -67,9 +80,10 @@ function Store() {
         <section>
           <small>OFFICE COLLECTION / 01</small>
           <h1>Alder chair</h1>
-          <p>A curved back, a solid oak frame and soft black upholstery.</p>
+          {details && <p>A curved back, a solid oak frame and soft black upholstery.</p>}
           <b>$129</b>
-          <button onClick={addToCart}>Add to cart</button>
+          {details ? <button onClick={addToCart}>Add to cart</button>
+            : <button onClick={viewChair}>View chair</button>}
         </section>
       </main>
     </>
