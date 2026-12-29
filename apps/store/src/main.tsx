@@ -1,9 +1,61 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { publishCart, watchClicks } from "./bridge";
 import "./style.css";
 
+/**
+ * Name: nextQuantity
+ * Purpose: Calculate the cart quantity after adding one chair.
+ * Inputs:
+ *   - quantity: Number of chairs before the addition.
+ *
+ * Output:
+ *   - A number representing the updated chair count.
+ */
+function nextQuantity(quantity: number) {
+  return quantity + 1;
+}
+
+/**
+ * Name: Store
+ * Purpose: Render Chairly, manage its cart and connect the embedded store to the event bridge.
+ * Inputs:
+ *   - None
+ *
+ * Output:
+ *   - A React element containing the product, cart status and Add to cart button.
+ */
 function Store() {
   const [quantity, setQuantity] = useState(0);
+  useLayoutEffect(watchClicks, []);
+
+  /**
+   * Name: reportQuantity
+   * Purpose: Publish positive cart quantities after render, skipping the initial empty cart.
+   * Inputs:
+   *   - None
+   *
+   * Output:
+   *   - None (void)
+   */
+  function reportQuantity() {
+    if (quantity > 0) publishCart(quantity);
+  }
+  useEffect(reportQuantity, [quantity]);
+
+  /**
+   * Name: addToCart
+   * Purpose: Queue a one-chair increase using the latest cart quantity.
+   * Inputs:
+   *   - None
+   *
+   * Output:
+   *   - None (void)
+   */
+  function addToCart() {
+    setQuantity(nextQuantity);
+  }
+
   return (
     <>
       <header>
@@ -17,7 +69,7 @@ function Store() {
           <h1>Alder chair</h1>
           <p>A curved back, a solid oak frame and soft black upholstery.</p>
           <b>$129</b>
-          <button onClick={() => setQuantity(count => count + 1)}>Add to cart</button>
+          <button onClick={addToCart}>Add to cart</button>
         </section>
       </main>
     </>
