@@ -1,6 +1,6 @@
 # AgentWatch · Development milestones
 
-**Next up → 04, control experiment.** Read top to bottom. Change ☐ to ☑ when the check passes and link the test or demo beside it. Each phase ends in something a visitor or developer can try.
+**Next up → 05, storefront.** Read top to bottom. Change ☐ to ☑ when the check passes and link the test or demo beside it. Each phase ends in something a visitor or developer can try.
 
 [[Project Spec v2]] · [[Telemetry Specification]] · [[Agent Execution Architecture]] · [[Research Data Policy]] · [[Detector Evaluation Protocol]]
 
@@ -15,7 +15,7 @@ For 02–04 use a one-product fixture with a minimal event counter, clock and co
 | ☑ | 01 · [Repository](../tests/workspace.test.mjs) | Node.js, pnpm workspace, strict TypeScript, React and Vite. Start with the shell and a tiny standalone store. | A clean checkout can install, type-check, build and run both apps on distinct local origins using documented commands. |
 | ☑ | 02 · [Two event streams](../e2e/events.spec.ts) | Define versioned browser and store messages. Connect the embedded store to the shell through a validated adapter. | A click produces a browser record and a cart change produces a separate store record. Invalid origins, windows, runs and payloads are rejected. Run contract tests in Vitest and add CI for tests, type checks and builds. |
 | ☑ | 03 · [Local browser experiment](../e2e/bot.spec.ts) | Introduce a Node.js runner and Playwright for one product and cart. Show browser frames and a scaled cursor in the existing viewport. | A script opens a product and adds it once. Measure display lag and resource use. Spectator typing and pointer movement add zero browser events, leave store state unchanged and never move store focus. |
-| ☐ | 04 · Control experiment | Test pause, one-way takeover and disconnect before committing to a transport. | Match acknowledgments by run and command version. Pause an in-flight operation, resume without duplication and transfer the same page to a human. Disconnect releases the browser. Simulated capacity exhaustion shows a labeled placeholder. Record transport choice and any limitations. |
+| ☑ | 04 · [Control experiment](../e2e/controls.spec.ts) | Test pause, one-way takeover and disconnect before committing to a transport. | Match acknowledgments by run and command version. Pause an in-flight operation, resume without duplication and transfer the same page to a human. Disconnect releases the browser. Simulated capacity exhaustion shows a labeled placeholder. Record transport choice and any limitations. |
 
 ## 2 · Ship the human shopping task (1A)
 

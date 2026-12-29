@@ -115,7 +115,9 @@ test("spectator input leaves the bot run unchanged and the viewport returns to h
        *   - None (void)
        */
       function recordFrame({ payload }: { payload: string | Buffer }) {
-        received.push(JSON.parse(payload.toString()));
+        const { runId, ...frame } = JSON.parse(payload.toString());
+        expect(runId).toMatch(/^[0-9a-f-]{36}$/i);
+        received.push(frame);
       }
       /**
        * Name: countSent

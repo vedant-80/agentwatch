@@ -1,4 +1,4 @@
-import { setTimeout as wait } from "node:timers/promises";
+import { Session } from "./session.ts";
 import { chromium, type Page, type Route, type WebSocketRoute } from "playwright";
 import { storeOrigin } from "../../../local-servers.ts";
 import { viewport, type Frame } from "./frame.ts";
@@ -77,7 +77,7 @@ function readState(input: ReturnType<typeof observe>) {
  *   - route: Playwright Route intercepted in the isolated context.
  *
  * Output:
- *   - None (void)
+ *   - Promise<void> that resolves when the request is fulfilled or blocked.
  */
 async function fixtureOnly(route: Route) {
   const request = route.request();
@@ -98,7 +98,7 @@ async function fixtureOnly(route: Route) {
  *   - socket: WebSocketRoute intercepted before connecting.
  *
  * Output:
- *   - None (void)
+ *   - Promise<void> that resolves when the unwanted connection closes.
  */
 async function blockSocket(socket: WebSocketRoute) {
   await socket.close();
@@ -111,7 +111,7 @@ async function blockSocket(socket: WebSocketRoute) {
  *   - popup: Page opened in the run context.
  *
  * Output:
- *   - None (void)
+ *   - Promise<void> that resolves when the popup closes.
  */
 async function closePopup(popup: Page) {
   await popup.close();
@@ -123,12 +123,13 @@ async function closePopup(popup: Page) {
  * Inputs:
  *   - page: Blank Playwright Page in a fresh context.
  *   - signal: AbortSignal cancelling the sequence.
+ *   - session: Session controlling dispatch, defaulting to a fresh local run.
  *   - emit: Callback receiving each Frame for display.
  *
  * Output:
- *   - None (void)
+ *   - Promise<void> that resolves when the bot completes its run.
  */
-export async function runFixture(page: Page, signal: AbortSignal, emit: Emit): Promise<void> {
+export async function runFixture(page: Page, signal: AbortSignal, emit: Emit, session = new Session()): Promise<void> {
   signal.throwIfAborted();
   page.setDefaultTimeout(5000);
   await page.setViewportSize(viewport);
@@ -142,33 +143,57 @@ export async function runFixture(page: Page, signal: AbortSignal, emit: Emit): P
 
   /**
    * Name: capture
-   * Purpose: Send a timestamped JPEG with the observed state and Node process memory use.
+   * Purpose: Publish a fresh JPEG and observed state, retrying if controls changed during capture.
    * Inputs:
    *   - stage: Frame stage identifying the current shopping step.
    *
    * Output:
-   *   - None (void)
+   *   - Promise<void> that resolves when the current snapshot is emitted.
    */
   async function capture(stage: Frame["stage"]) {
-    signal.throwIfAborted();
-    const state = await input.evaluate(readState);
-    const capturedAt = Date.now();
-    const image = await page.screenshot({ type: "jpeg", quality: 75 });
-    signal.throwIfAborted();
-    emit({ ...state, stage, capturedAt, image: image.toString("base64"), rssBytes: process.memoryUsage.rss() });
+    for (;;) {
+      await session.ready(signal);
+      const version = control.version;
+      const state = await input.evaluate(readState);
+      signal.throwIfAborted();
+      if (control.version !== version) continue;
+      const capturedAt = Date.now();
+      const image = await page.screenshot({ type: "jpeg", quality: 75 });
+      signal.throwIfAborted();
+      if (control.version !== version) continue;
+      emit({ ...state, stage, capturedAt, image: image.toString("base64"), rssBytes: process.memoryUsage.rss() });
+      return;
+    }
   }
 
+  const { control } = session;
   for (const [stage, button] of [["results", view], ["product", add]] as const) {
     await button.waitFor();
     await capture(stage);
-    await wait(1100, undefined, { signal });
+    if (control.human) break;
+    await session.botDelay(1100, signal);
+    if (control.human) break;
     await button.hover();
     await capture(stage);
-    await wait(400, undefined, { signal });
+    await session.botDelay(400, signal);
+    if (control.human) break;
     await button.click();
+    if (stage === "product") {
+      // A takeover during an already dispatched click still needs the resulting view.
+      await page.getByRole("status").filter({ hasText: /^Cart \(1\)$/ }).waitFor();
+      await capture("added");
+    }
   }
-  await page.getByRole("status").filter({ hasText: /^Cart \(1\)$/ }).waitFor();
-  await capture("added");
+  // Keep the same document, observer and cart across the one-way handoff.
+  while (control.human) {
+    const { x, y } = await session.nextClick(signal);
+    signal.throwIfAborted();
+    await page.mouse.click(x, y);
+    await session.ready(signal);
+    const { cart } = await input.evaluate(readState);
+    await capture(cart ? "added" : await add.isVisible() ? "product" : "results");
+    session.completeClick();
+  }
 }
 
 /**
@@ -176,18 +201,20 @@ export async function runFixture(page: Page, signal: AbortSignal, emit: Emit): P
  * Purpose: Own a fresh browser for one run and release it on completion, failure or disconnect.
  * Inputs:
  *   - signal: AbortSignal fired when the spectator disconnects.
+ *   - session: Session controlling dispatch, defaulting to a fresh local run.
  *   - emit: Callback receiving each observed Frame.
  *
  * Output:
- *   - None (void)
+ *   - Promise<void> that resolves when the isolated browser is released.
  */
-export async function runBot(signal: AbortSignal, emit: Emit): Promise<void> {
+export async function runBot(signal: AbortSignal, emit: Emit, session = new Session()): Promise<void> {
   if (signal.aborted) return;
   const browser = await chromium.launch();
+  let closing: Promise<void> | undefined;
 
   /**
    * Name: disconnect
-   * Purpose: Interrupt in-flight Playwright operations when the spectator leaves.
+   * Purpose: Interrupt in-flight operations and retain the cleanup promise until the slot is free.
    * Inputs:
    *   - None
    *
@@ -195,18 +222,18 @@ export async function runBot(signal: AbortSignal, emit: Emit): Promise<void> {
    *   - None (void)
    */
   function disconnect() {
-    void browser.close();
+    closing = browser.close();
   }
 
   signal.addEventListener("abort", disconnect, { once: true });
   try {
     if (signal.aborted) return;
     const page = await browser.newPage({ acceptDownloads: false, serviceWorkers: "block" });
-    await runFixture(page, signal, emit);
+    await runFixture(page, signal, emit, session);
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {
     signal.removeEventListener("abort", disconnect);
-    await browser.close();
+    await (closing ?? browser.close());
   }
 }
