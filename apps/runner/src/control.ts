@@ -1,18 +1,14 @@
-import { z } from "zod";
+import { controlCommandSchema, permits, type Ack } from "@agentwatch/contracts";
 
-const envelope = { runId: z.uuid(), version: z.int().positive() };
-const command = z.discriminatedUnion("action", [
-  z.strictObject({ ...envelope, action: z.enum(["pause", "resume", "takeover"]) }),
-  z.strictObject({
-    ...envelope,
-    action: z.literal("click"),
-    x: z.int().min(0).max(999),
-    y: z.int().min(0).max(699),
-  }),
-]);
-
-export type Ack = z.infer<typeof command> & { paused: boolean; human: boolean; elapsedMs: number };
-
+/**
+ * Name: Control
+ * Purpose: Hold the runner-owned command version, operator and active clock for one run.
+ * Inputs:
+ *   - None
+ *
+ * Output:
+ *   - A state machine that applies validated, strictly sequenced commands.
+ */
 export class Control {
   readonly #runId: string;
   #version = 0;
@@ -96,29 +92,20 @@ export class Control {
    *   - An Ack with the accepted command and resulting state, or undefined on rejection.
    */
   handle(input: unknown): Ack | undefined {
-    const parsed = command.safeParse(input);
+    const parsed = controlCommandSchema.safeParse(input);
     if (!parsed.success) return;
     const message = parsed.data;
     if (message.runId !== this.#runId || message.version !== this.version + 1) return;
+    if (!permits(this, message.action)) return;
 
     const elapsedMs = this.elapsedMs;
-    switch (message.action) {
-      case "pause":
-        if (this.paused) return;
-        this.#activeMs = elapsedMs;
-        this.#runningSince = undefined;
-        break;
-      case "resume":
-        if (!this.paused) return;
-        this.#runningSince = performance.now();
-        break;
-      case "takeover":
-        if (this.human) return;
-        this.#human = true;
-        break;
-      case "click":
-        if (!this.human || this.paused) return;
-        break;
+    if (message.action === "pause") {
+      this.#activeMs = elapsedMs;
+      this.#runningSince = undefined;
+    } else if (message.action === "resume") {
+      this.#runningSince = performance.now();
+    } else if (message.action === "takeover") {
+      this.#human = true;
     }
     this.#version = message.version;
     return { ...message, paused: this.paused, human: this.human, elapsedMs };

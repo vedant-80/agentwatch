@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export * from "./runner.ts";
+
 const envelope = { version: z.literal(1), runId: z.uuid() };
 
 export const messageSchema = z.discriminatedUnion("stream", [

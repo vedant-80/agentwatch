@@ -7,6 +7,10 @@ Keep one loopback WebSocket for commands, acknowledgments and the five fixture s
 
 The runner owns the clock and the current operator. Every accepted command advances a strictly sequential version within a UUID run. Acknowledgments return both values and the resulting state. Escape requests pause. The shell only changes control state after a matching acknowledgment. It sends no store input during spectating.
 
+The command, acknowledgment and frame shapes, close codes and permitted transitions live in `packages/contracts`. The runner validates commands and the shell validates runner messages with the same schemas. The WebSocket server only encodes and decodes. The session decides which commands are accepted, including refusing them after an uninterrupted run ends.
+
+The runner schemas stay strict, like the iframe contracts: an unknown field rejects the message. The runner and shell ship from one workspace, so there is no version skew to tolerate. Tests import protocol types from `@agentwatch/contracts` and never from runner internals.
+
 ## Semantics and limits
 
 - Pause blocks further dispatch. Operations already dispatched may settle. The runner clock excludes pauses. This is a control experiment, not the full recording clock scheduled for 11.

@@ -1,8 +1,10 @@
-import type { Ack } from "./control.ts";
-import { Session } from "./session.ts";
+import { runnerCloseCodes, type Ack, type Frame, type RunnerMessage } from "@agentwatch/contracts";
 import { WebSocket, WebSocketServer } from "ws";
-import { runnerPort, webOrigin } from "../../../local-servers.ts";
-import { runBot, type Frame } from "./runner.ts";
+import { runnerUrl, webOrigin } from "../../../local-servers.ts";
+import { runBot } from "./runner.ts";
+import { Session } from "./session.ts";
+
+const endpoint = new URL(runnerUrl);
 
 /**
  * Name: verifyClient
@@ -14,27 +16,49 @@ import { runBot, type Frame } from "./runner.ts";
  *   - Boolean allowing only the expected origin and host.
  */
 const verifyClient: WebSocket.VerifyClientCallbackSync = (info) => {
-  return info.origin === webOrigin && info.req.headers.host === `127.0.0.1:${runnerPort}`;
+  return info.origin === webOrigin && info.req.headers.host === endpoint.host;
 };
 
-const server = new WebSocketServer({
-  host: "127.0.0.1",
-  port: runnerPort,
-  path: "/bot",
-  maxPayload: 1024,
-  verifyClient,
-});
+/**
+ * Name: send
+ * Purpose: Encode one runner message for a spectator that is still connected.
+ * Inputs:
+ *   - socket: WebSocket for the spectator.
+ *   - message: RunnerMessage, either a tagged frame or an acknowledgment.
+ *
+ * Output:
+ *   - None (void); the message is dropped if the socket is no longer open.
+ */
+function send(socket: WebSocket, message: RunnerMessage) {
+  if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+/**
+ * Name: decode
+ * Purpose: Parse an untrusted text message without validating its shape.
+ * Inputs:
+ *   - raw: WebSocket.RawData received from the spectator.
+ *
+ * Output:
+ *   - The decoded JSON value, or undefined when the text is not JSON.
+ */
+function decode(raw: WebSocket.RawData): unknown {
+  try { return JSON.parse(raw.toString()); } catch { return undefined; }
+}
+
 let busy = false;
 
 /**
- * Name: runSession
- * Purpose: Own one isolated browser until completion, failure or disconnect.
+ * Name: serveSpectator
+ * Purpose: Bridge one spectator socket to a Session and its isolated browser until completion,
+ *   failure or disconnect. Refuse the connection while the single browser slot is taken.
  * Inputs:
  *   - socket: WebSocket for a single local spectator.
+ *
  * Output:
  *   - Promise<void> that resolves when the connection is refused or the browser slot is released.
  */
-async function runSession(socket: WebSocket) {
+async function serveSpectator(socket: WebSocket) {
   const controller = new AbortController();
   const session = new Session();
 
@@ -43,25 +67,26 @@ async function runSession(socket: WebSocket) {
    * Purpose: Confirm the accepted command after the runner can accept another.
    * Inputs:
    *   - ack: Ack containing the run, command version and resulting state.
+   *
    * Output:
    *   - None (void)
    */
   function acknowledge(ack: Ack) {
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(ack));
+    send(socket, ack);
   }
 
   /**
    * Name: command
-   * Purpose: Submit a decoded control message for validation and acknowledgment.
+   * Purpose: Submit a decoded control message to the session for validation and acknowledgment.
    * Inputs:
    *   - raw: WebSocket.RawData containing an untrusted command.
+   *
    * Output:
    *   - None (void)
    */
   function command(raw: WebSocket.RawData) {
-    let input: unknown;
-    try { input = JSON.parse(raw.toString()); } catch { return; }
-    session.accept(input, acknowledge);
+    const input = decode(raw);
+    if (input !== undefined) session.accept(input, acknowledge);
   }
 
   /**
@@ -69,6 +94,7 @@ async function runSession(socket: WebSocket) {
    * Purpose: Stop the browser when the spectator disconnects.
    * Inputs:
    *   - None
+   *
    * Output:
    *   - None (void)
    */
@@ -79,28 +105,37 @@ async function runSession(socket: WebSocket) {
 
   /**
    * Name: sendFrame
-   * Purpose: Forward each snapshot and stop accepting commands as the final bot frame closes the run.
+   * Purpose: Tag each snapshot with its run and forward it to the spectator.
    * Inputs:
    *   - frame: Frame containing JPEG data and observed input counts.
+   *
    * Output:
    *   - None (void)
    */
   function sendFrame(frame: Frame) {
-    if (frame.stage === "added" && !session.control.human) socket.off("message", command);
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ ...frame, runId: session.runId }));
+    send(socket, { ...frame, runId: session.runId });
   }
+
   socket.once("close", cancel);
   socket.on("error", cancel);
-  if (busy) return socket.close(1013, "Busy");
+  if (busy) return socket.close(runnerCloseCodes.busy, "Busy");
   busy = true;
   socket.on("message", command);
   try {
     await runBot(controller.signal, sendFrame, session);
-    socket.close(1000);
+    socket.close(runnerCloseCodes.completed);
   } catch {
-    socket.close(1011, "Fixture failed");
+    socket.close(runnerCloseCodes.failed, "Fixture failed");
   } finally {
     busy = false;
   }
 }
-server.on("connection", runSession);
+
+const server = new WebSocketServer({
+  host: endpoint.hostname,
+  port: Number(endpoint.port),
+  path: endpoint.pathname,
+  maxPayload: 1024,
+  verifyClient,
+});
+server.on("connection", serveSpectator);
