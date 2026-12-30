@@ -107,3 +107,16 @@ Everything below works with the mouse alone. Nothing is charged and no details a
 | Buy a single $69 Perch stool | $9.99 shipping below $100 and tax on the subtotal only, total $84.68 |
 
 See the [cart and checkout decisions](docs/decisions/0006-cart-checkout.md).
+
+## Verify milestone 07
+
+Open [AgentWatch](http://127.0.0.1:5173). The header shows **Task: Find and purchase a black office chair under $150** and "Not purchased yet".
+
+| Purchase in the embedded store | Shell verdict |
+| --- | --- |
+| Black Corvo at $149.99 | Task met, with all three criteria ticked |
+| Black Halden at $150.00 | Task missed: "Under $150 before tax and shipping (bought $150.00)" |
+| Blue Brisk, or a black Fenn dining chair | Task missed on color or on category. The store still confirms the order |
+| Two Perch stools plus a black Alder | Task met · "1 of 3 units qualify" |
+
+The store never displays the task. See the [objective decisions](docs/decisions/0007-objective-verification.md).

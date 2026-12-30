@@ -3,6 +3,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { storeOrigin } from "../../../local-servers";
 import { readStoreMessage } from "./bridge";
+import { flagshipTask } from "./tasks/flagship";
+import { decideRun, evaluateOrder, type OrderOutcome } from "./tasks/purchaseTask";
+import { TaskPanel } from "./tasks/TaskPanel";
 import "./style.css";
 
 /**
@@ -33,18 +36,20 @@ function increment(count: number) {
 
 /**
  * Name: HumanView
- * Purpose: Embed Chairly and track accepted clicks and cart updates separately for this run.
+ * Purpose: Embed Chairly, track accepted clicks and cart updates separately for this run, and judge each placed
+ *   order against the flagship task.
  * Inputs:
  *   - start: Callback that starts the bot fixture.
  *
  * Output:
- *   - A React element containing the counters, standalone store link and iframe.
+ *   - A React element containing the counters, task result, standalone store link and iframe.
  */
 function HumanView({ start }: { start: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [runId] = useState(createRunId);
   const [clicks, setClicks] = useState(0);
   const [updates, setUpdates] = useState(0);
+  const [outcomes, setOutcomes] = useState<OrderOutcome[]>([]);
 
   /**
    * Name: subscribeToStore
@@ -58,7 +63,7 @@ function HumanView({ start }: { start: () => void }) {
   function subscribeToStore() {
     /**
      * Name: receive
-     * Purpose: Increment the corresponding counter only for a validated store message.
+     * Purpose: For a validated store message, count clicks and cart updates, and judge placed orders.
      * Inputs:
      *   - event: MessageEvent carrying an untrusted payload from a window.
      *
@@ -68,7 +73,24 @@ function HumanView({ start }: { start: () => void }) {
     function receive(event: MessageEvent<unknown>) {
       const message = readStoreMessage(event, frame.current?.contentWindow ?? null, runId);
       if (message?.stream === "browser") setClicks(increment);
-      if (message?.stream === "store") setUpdates(increment);
+      if (message?.type === "cart_updated") setUpdates(increment);
+      if (message?.type === "order_placed") {
+        const outcome = evaluateOrder(flagshipTask, message.orderId, message.items);
+        setOutcomes(
+          /**
+           * Name: appendOutcome
+           * Purpose: Keep this order's judgment after the run's earlier ones.
+           * Inputs:
+           *   - previous: Outcomes of orders placed earlier in the run.
+           *
+           * Output:
+           *   - A new array ending with this outcome.
+           */
+          function appendOutcome(previous) {
+            return [...previous, outcome];
+          },
+        );
+      }
     }
     window.addEventListener("message", receive);
 
@@ -101,6 +123,7 @@ function HumanView({ start }: { start: () => void }) {
         <a href={storeOrigin} target="_blank" rel="noopener noreferrer">
           Open store ↗
         </a>
+        <TaskPanel task={flagshipTask} outcome={decideRun(outcomes)} />
       </header>
       <iframe ref={frame} title="Shopping environment" src={`${storeOrigin}/#run=${runId}`} />
     </>

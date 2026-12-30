@@ -12,3 +12,10 @@ button { background: #89e8bd; border: 0; border-radius: 5px; padding: .6rem 1rem
 .screen { position: relative; width: min(100vw, (100dvh - 8rem) * 10 / 7); }
 .screen img { display: block; width: 100%; opacity: .84; }
 [data-cursor] { position: absolute; width: 15px; height: 15px; background: #113a30; border-radius: 50%; border: 2px solid #83ffc5; transform: translate(-50%, -50%); pointer-events: none; }
+.task { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1.2rem; padding-top: .6rem; border-top: 1px solid #263540; }
+.task p { margin: 0; }
+.task-title { color: #bdcbd3; }
+.task-status[data-met="true"] { color: #89e8bd; font-weight: 600; }
+.task-status[data-met="false"] { color: #ffb3a7; font-weight: 600; }
+.task-criteria { display: flex; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.task-criteria [data-met="false"] { color: #ffb3a7; }

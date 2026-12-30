@@ -1,6 +1,6 @@
 # AgentWatch · Development milestones
 
-**Next up → 07, objective verification.** Read top to bottom. Change ☐ to ☑ when the check passes and link the test or demo beside it. Each phase ends in something a visitor or developer can try.
+**Next up → 08, guided entry.** Read top to bottom. Change ☐ to ☑ when the check passes and link the test or demo beside it. Each phase ends in something a visitor or developer can try.
 
 [[Project Spec v2]] · [[Telemetry Specification]] · [[Agent Execution Architecture]] · [[Research Data Policy]] · [[Detector Evaluation Protocol]]
 
@@ -23,7 +23,7 @@ For 02–04 use a one-product fixture with a minimal event counter, clock and co
 | --- | --- | --- | --- |
 | ☑ | 05 · [Storefront](../e2e/storefront.spec.ts) | Light desktop store with 20–30 fictional chairs, photos, variants, prices, ratings, delivery details and reviews. | Open on chair results. Find multiple qualifying products both through filters and through search (typing stays optional for shoppers), sort results, inspect reviews and return via Back. |
 | ☑ | 06 · [Cart and checkout](../e2e/checkout.spec.ts) | Select variants, edit the cart and complete fictional checkout without real credentials or payment. | Test adding, changing quantity, removing and purchasing. Confirmation appears once and the entire path works without typing. |
-| ☐ | 07 · Objective verification | Evaluate the purchased variant independently of whether checkout succeeded. | A black office chair at $149.99 passes and one at $150 fails. Wrong color or category still reaches confirmation with missed criteria. Proposed mixed-cart rule accepts any one qualifying unit before tax and shipping. |
+| ☑ | 07 · [Objective verification](../e2e/objective.spec.ts) | Evaluate the purchased variant independently of whether checkout succeeded. | A black office chair at $149.99 passes and one at $150 fails. Wrong color or category still reaches confirmation with missed criteria. Proposed mixed-cart rule accepts any one qualifying unit before tax and shipping. |
 | ☐ | 08 · Guided entry | Welcome modal, easy task, free exploration and persistent Human, Bot, AI Agent and Compare navigation. Enable modes as they ship. | A first-time visitor can start “Find and purchase a black office chair under $150,” explore freely or skip to an available demo. New runs reset the cart and results while preserving earlier sessions. No research prompt. |
 
 ## 3 · Make behavior visible (1B)
