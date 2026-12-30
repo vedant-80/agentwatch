@@ -9,6 +9,9 @@ export type Route =
   | { page: "fixture" }
   | { page: "results"; query: ResultQuery }
   | { page: "product"; slug: string; variantId: string | null }
+  | { page: "cart" }
+  | { page: "checkout" }
+  | { page: "order"; orderId: string }
   | { page: "not-found" };
 
 /**
@@ -102,6 +105,10 @@ export function parseRoute(url: URL): Route {
   if (url.pathname === "/") return params.get("fixture") === "bot" ? { page: "fixture" } : { page: "results", query: parseQuery(params) };
   const product = /^\/products\/([a-z0-9-]+)\/?$/.exec(url.pathname);
   if (product) return { page: "product", slug: product[1], variantId: params.get("variant") };
+  if (/^\/cart\/?$/.test(url.pathname)) return { page: "cart" };
+  if (/^\/checkout\/?$/.test(url.pathname)) return { page: "checkout" };
+  const order = /^\/orders\/(CH-\d+)\/?$/.exec(url.pathname);
+  if (order) return { page: "order", orderId: order[1] };
   return { page: "not-found" };
 }
 
@@ -131,6 +138,12 @@ export function formatRoute(route: Route): string {
       if (sort !== defaultQuery.sort) params.set("sort", sort);
       return withSearch("/", params);
     }
+    case "cart":
+      return "/cart";
+    case "checkout":
+      return "/checkout";
+    case "order":
+      return `/orders/${route.orderId}`;
     case "not-found":
       return "/";
   }

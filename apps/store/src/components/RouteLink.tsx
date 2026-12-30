@@ -11,15 +11,17 @@ import { isPlainClick } from "./links";
  *   - to: The Route to open.
  *   - navigate: Function that changes the route.
  *   - className: Optional CSS class for the anchor.
- *   - children: The link's content, which also forms its accessible name.
+ *   - label: Optional accessible name, for content that cannot name a link itself (such as a status region).
+ *   - children: The link's content, which also forms its accessible name when no label is given.
  *
  * Output:
  *   - An anchor element whose href is the route's canonical URL.
  */
-export function RouteLink({ to, navigate, className, children }: {
+export function RouteLink({ to, navigate, className, label, children }: {
   to: Route;
   navigate: Navigate;
   className?: string;
+  label?: string;
   children: ReactNode;
 }) {
   /**
@@ -36,7 +38,7 @@ export function RouteLink({ to, navigate, className, children }: {
     event.preventDefault();
     navigate(to, "push");
   }
-  return <a className={className} href={formatRoute(to)} onClick={openRoute}>{children}</a>;
+  return <a className={className} href={formatRoute(to)} aria-label={label} onClick={openRoute}>{children}</a>;
 }
 
 /**
