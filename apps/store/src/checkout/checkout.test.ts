@@ -56,6 +56,24 @@ describe("pricing",
         expect(totalsFor(38700)).toEqual({ subtotal: 38700, shipping: 0, tax: 3193, total: 41893 });
       });
 
+    test("totals exactly $100.00 with free shipping and $99.99 with flat shipping, taxing neither shipping charge",
+      /**
+       * Name: checkThresholdTotals
+       * Purpose: Pin both sides of the free-shipping boundary in the totals the pages show, so an exclusive
+       *   threshold or tax charged on shipping changes a visible total.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void); throws on failure.
+       */
+      function checkThresholdTotals() {
+        expect(totalsFor(10000)).toEqual({ subtotal: 10000, shipping: 0, tax: 825, total: 10825 });
+        expect(totalsFor(9999)).toEqual({ subtotal: 9999, shipping: 999, tax: 825, total: 11823 });
+        expect(taxFor(6)).toBe(0);
+        expect(taxFor(7)).toBe(1);
+      });
+
     test("prices cart lines in order and rejects unknown variants",
       /**
        * Name: checkPriceCart
@@ -117,7 +135,12 @@ describe("orders",
         const editable: Product[] = structuredClone([...catalog]);
         const order = createOrder("CH-1", setQuantity(addToCart(emptyCart, "alder-task-chair-black"), "alder-task-chair-black", 2), editable);
         editable[0].variants[0].price = 1;
+        editable[0].variants[0].color = "white";
+        editable[0].variants[0].id = "changed-variant";
         editable[0].name = "Renamed";
+        editable[0].slug = "changed-slug";
+        editable[0].id = "p99";
+        editable[0].category = "dining";
         expect(order).toEqual({
           id: "CH-1",
           lines: [{

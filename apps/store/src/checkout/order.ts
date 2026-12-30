@@ -19,7 +19,7 @@ export const demoPayment = "Demo payment (no card required)";
  * What was bought, copied at purchase time. Later catalog edits never change a placed order, so the
  * objective check in 07 judges exactly the product, color and unit price the shopper paid for.
  */
-export type OrderLine = {
+export type OrderLine = Readonly<{
   productId: string;
   slug: string;
   name: string;
@@ -28,15 +28,16 @@ export type OrderLine = {
   color: Color;
   unitPrice: Cents;
   quantity: number;
-};
+}>;
 
-export type Order = {
+/** A placed order. It is read-only so that pages and the 07 objective check cannot alter what was bought. */
+export type Order = Readonly<{
   id: string;
-  lines: OrderLine[];
-  totals: Totals;
+  lines: readonly OrderLine[];
+  totals: Readonly<Totals>;
   shipTo: ShippingDetails;
   payment: string;
-};
+}>;
 
 /**
  * Name: createOrder

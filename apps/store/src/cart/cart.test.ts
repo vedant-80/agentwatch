@@ -139,5 +139,88 @@ describe("cart",
           },
         ).toThrow(RangeError);
       });
+
+    test("allows exactly ten units of one variant, whether set, added at once or added one by one",
+      /**
+       * Name: checkTenUnitLimit
+       * Purpose: Pin the documented 1–10 per-line limit to literal values, so changing the maximum or making either
+       *   bound exclusive fails here rather than passing tests written against maxLineQuantity itself.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void); throws on failure.
+       */
+      function checkTenUnitLimit() {
+        expect(maxLineQuantity).toBe(10);
+        expect(addToCart(emptyCart, "fenn-dining-chair-black", 10)).toEqual([{ variantId: "fenn-dining-chair-black", quantity: 10 }]);
+        const cart = addToCart(emptyCart, "alder-task-chair-black");
+        expect(setQuantity(cart, "alder-task-chair-black", 1)).toEqual([{ variantId: "alder-task-chair-black", quantity: 1 }]);
+        expect(setQuantity(cart, "alder-task-chair-black", 10)).toEqual([{ variantId: "alder-task-chair-black", quantity: 10 }]);
+        expect(addToCart(setQuantity(cart, "alder-task-chair-black", 9), "alder-task-chair-black")).toEqual([{ variantId: "alder-task-chair-black", quantity: 10 }]);
+        expect(addToCart(setQuantity(cart, "alder-task-chair-black", 9), "alder-task-chair-black", 5)).toEqual([{ variantId: "alder-task-chair-black", quantity: 10 }]);
+        expect(
+          /**
+           * Name: setEleven
+           * Purpose: Attempt to set one line to eleven units.
+           * Inputs:
+           *   - None
+           *
+           * Output:
+           *   - Never returns normally.
+           */
+          function setEleven() {
+            setQuantity(cart, "alder-task-chair-black", 11);
+          },
+        ).toThrow(RangeError);
+        expect(
+          /**
+           * Name: addEleven
+           * Purpose: Attempt to start a line with eleven units.
+           * Inputs:
+           *   - None
+           *
+           * Output:
+           *   - Never returns normally.
+           */
+          function addEleven() {
+            addToCart(emptyCart, "fenn-dining-chair-black", 11);
+          },
+        ).toThrow(RangeError);
+      });
+
+    test("keeps every line where it was when a later line is changed or added again",
+      /**
+       * Name: checkStableLineOrder
+       * Purpose: Editing or re-adding the middle or last line must not move it to the front or the end, so the cart
+       *   page never reorders under the shopper's pointer.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void); throws on failure.
+       */
+      function checkStableLineOrder() {
+        const cart = addToCart(addToCart(addToCart(emptyCart, "alder-task-chair-black"), "fenn-dining-chair-white"), "perch-bar-stool-black");
+        /**
+         * Name: lineSummary
+         * Purpose: Describe a cart as "variant×quantity" strings in cart order.
+         * Inputs:
+         *   - lines: The cart to describe.
+         *
+         * Output:
+         *   - An array of strings, one per line.
+         */
+        function lineSummary(lines: typeof cart): string[] {
+          const summary: string[] = [];
+          for (const line of lines) summary.push(`${line.variantId}×${line.quantity}`);
+          return summary;
+        }
+        expect(lineSummary(setQuantity(cart, "perch-bar-stool-black", 4))).toEqual(["alder-task-chair-black×1", "fenn-dining-chair-white×1", "perch-bar-stool-black×4"]);
+        expect(lineSummary(setQuantity(cart, "fenn-dining-chair-white", 5))).toEqual(["alder-task-chair-black×1", "fenn-dining-chair-white×5", "perch-bar-stool-black×1"]);
+        expect(lineSummary(addToCart(cart, "fenn-dining-chair-white"))).toEqual(["alder-task-chair-black×1", "fenn-dining-chair-white×2", "perch-bar-stool-black×1"]);
+        expect(lineSummary(addToCart(cart, "perch-bar-stool-black"))).toEqual(["alder-task-chair-black×1", "fenn-dining-chair-white×1", "perch-bar-stool-black×2"]);
+        expect(lineSummary(removeFromCart(cart, "fenn-dining-chair-white"))).toEqual(["alder-task-chair-black×1", "perch-bar-stool-black×1"]);
+      });
   },
 );

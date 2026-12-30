@@ -1,17 +1,19 @@
 import type { ReactElement } from "react";
-import { formatPrice } from "../catalog/format";
-import { colors } from "../catalog/types";
+import { variantName } from "../catalog/format";
 import type { Order } from "../checkout/order";
+import { lineTotal } from "../checkout/pricing";
 import { resultsRoute } from "../routing/route";
 import type { Navigate } from "../routing/useRoute";
-import { ShippingAddress } from "./CheckoutPage";
-import { OrderSummary } from "./OrderSummary";
+import { SummaryLayout } from "./OrderSummary";
+import { PurchaseItem, PurchaseItems, ShippingAddress } from "./PurchaseDetails";
 import { RouteLink } from "./RouteLink";
+import { ShopNotice } from "./ShopNotice";
 
 /**
  * Name: OrderPage
- * Purpose: Confirm a placed order with its number, purchased variants, totals and delivery details. Orders live in
- *   memory, so after a refresh the number is unknown and the page says so instead of placing anything again.
+ * Purpose: Confirm a placed order with its number, purchased variants, totals and delivery details, all read from
+ *   the order's own snapshot. Orders live in memory, so after a refresh the number is unknown and the page says so
+ *   instead of placing anything again.
  * Inputs:
  *   - order: The placed order, or undefined when the number is unknown.
  *   - orderId: The order number from the URL.
@@ -23,38 +25,30 @@ import { RouteLink } from "./RouteLink";
 export function OrderPage({ order, orderId, navigate }: { order: Order | undefined; orderId: string; navigate: Navigate }) {
   if (!order) {
     return (
-      <section className="order-page">
-        <h1>We couldn't find order {orderId}</h1>
+      <ShopNotice className="order-page" heading={`We couldn't find order ${orderId}`} navigate={navigate}>
         <p>Orders are kept only until the page is refreshed.</p>
-        <RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>
-      </section>
+      </ShopNotice>
     );
   }
   const items: ReactElement[] = [];
   for (const line of order.lines) {
     items.push(
-      <li key={line.variantId}>
-        {line.quantity} × {colors[line.color]} {line.name} <span>{formatPrice(line.unitPrice * line.quantity)}</span>
-      </li>,
+      <PurchaseItem key={line.variantId} quantity={line.quantity} name={variantName(line, line.color)} total={lineTotal(line.unitPrice, line.quantity)} />,
     );
   }
   return (
     <section className="order-page">
       <h1>Thank you for your order</h1>
       <p className="order-number">Order {order.id} is confirmed.</p>
-      <div className="cart-layout">
+      <SummaryLayout totals={order.totals} actions={<RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>}>
         <div>
           <h2>Items</h2>
-          <ul className="checkout-items" aria-label="Purchased items">{items}</ul>
+          <PurchaseItems label="Purchased items">{items}</PurchaseItems>
           <h2>Deliver to</h2>
-          <ShippingAddress />
+          <ShippingAddress address={order.shipTo} />
           <p>{order.payment}</p>
         </div>
-        <aside className="cart-aside">
-          <OrderSummary totals={order.totals} />
-          <RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>
-        </aside>
-      </div>
+      </SummaryLayout>
     </section>
   );
 }

@@ -3,13 +3,14 @@ import type { Product } from "../catalog/types";
 import { createOrder, type Order } from "./order";
 
 /** An immutable view of the shop. A new object is created on every change, so React can compare by reference. */
-export type ShopSnapshot = { cart: Cart; orders: ReadonlyMap<string, Order> };
+export type ShopSnapshot = Readonly<{ cart: Cart; orders: ReadonlyMap<string, Order> }>;
 
 /**
  * Name: Shop
  * Purpose: Hold one shopper's cart and placed orders in memory. Every change is synchronous, so placing an order
  *   empties the cart before any second click can be handled and a double submission creates one order.
- *   Independent of React; useShop adapts it.
+ *   Independent of React; useShop adapts it. Every public member is bound to the instance, so it can be passed
+ *   directly as a callback or to useSyncExternalStore.
  */
 export class Shop {
   #snapshot: ShopSnapshot = { cart: emptyCart, orders: new Map() };
@@ -103,9 +104,9 @@ export class Shop {
    * Output:
    *   - None (void)
    */
-  add(variantId: string): void {
+  add = (variantId: string): void => {
     this.#update({ ...this.#snapshot, cart: addToCart(this.#snapshot.cart, variantId) });
-  }
+  };
 
   /**
    * Name: setQuantity
@@ -117,9 +118,9 @@ export class Shop {
    * Output:
    *   - None (void)
    */
-  setQuantity(variantId: string, quantity: number): void {
+  setQuantity = (variantId: string, quantity: number): void => {
     this.#update({ ...this.#snapshot, cart: setQuantity(this.#snapshot.cart, variantId, quantity) });
-  }
+  };
 
   /**
    * Name: remove
@@ -130,9 +131,9 @@ export class Shop {
    * Output:
    *   - None (void)
    */
-  remove(variantId: string): void {
+  remove = (variantId: string): void => {
     this.#update({ ...this.#snapshot, cart: removeFromCart(this.#snapshot.cart, variantId) });
-  }
+  };
 
   /**
    * Name: placeOrder
@@ -144,12 +145,12 @@ export class Shop {
    * Output:
    *   - The new Order, or null when the cart is already empty (for example on a repeated submission).
    */
-  placeOrder(): Order | null {
+  placeOrder = (): Order | null => {
     const { cart, orders } = this.#snapshot;
     if (cart.length === 0) return null;
     const order = createOrder(`CH-${this.#nextOrderNumber}`, cart, this.#catalog);
     this.#nextOrderNumber += 1;
     this.#update({ cart: emptyCart, orders: new Map(orders).set(order.id, order) });
     return order;
-  }
+  };
 }

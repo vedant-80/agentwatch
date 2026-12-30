@@ -6,8 +6,9 @@ import type { PricedLine, Totals } from "../checkout/pricing";
 import { productRoute, resultsRoute } from "../routing/route";
 import type { Navigate } from "../routing/useRoute";
 import { ChairImage } from "./ChairImage";
-import { OrderSummary } from "./OrderSummary";
+import { SummaryLayout } from "./OrderSummary";
 import { RouteLink } from "./RouteLink";
+import { EmptyCartNotice } from "./ShopNotice";
 
 /**
  * Name: CartLineItem
@@ -98,30 +99,23 @@ export function CartPage({ lines, totals, navigate, onQuantity, onRemove }: {
   onQuantity: (variantId: string, quantity: number) => void;
   onRemove: (variantId: string) => void;
 }) {
-  if (lines.length === 0) {
-    return (
-      <section className="cart-page">
-        <h1>Your cart</h1>
-        <p className="empty">Your cart is empty.</p>
-        <RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>
-      </section>
-    );
-  }
+  if (lines.length === 0) return <EmptyCartNotice className="cart-page" heading="Your cart" navigate={navigate} />;
   const items: ReactElement[] = [];
   for (const line of lines) {
     items.push(<CartLineItem key={line.variant.id} line={line} navigate={navigate} onQuantity={onQuantity} onRemove={onRemove} />);
   }
+  const actions = (
+    <>
+      <RouteLink className="button-link" to={{ page: "checkout" }} navigate={navigate}>Proceed to checkout</RouteLink>
+      <RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>
+    </>
+  );
   return (
     <section className="cart-page">
       <h1>Your cart</h1>
-      <div className="cart-layout">
+      <SummaryLayout totals={totals} actions={actions}>
         <ul className="cart-lines" aria-label="Cart items">{items}</ul>
-        <aside className="cart-aside">
-          <OrderSummary totals={totals} />
-          <RouteLink className="button-link" to={{ page: "checkout" }} navigate={navigate}>Proceed to checkout</RouteLink>
-          <RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>
-        </aside>
-      </div>
+      </SummaryLayout>
     </section>
   );
 }

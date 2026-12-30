@@ -1,30 +1,11 @@
 import type { ReactElement } from "react";
-import { formatPrice, variantName } from "../catalog/format";
+import { variantName } from "../catalog/format";
 import { demoPayment, demoShipping } from "../checkout/order";
 import type { PricedLine, Totals } from "../checkout/pricing";
-import { resultsRoute } from "../routing/route";
 import type { Navigate } from "../routing/useRoute";
-import { OrderSummary } from "./OrderSummary";
-import { RouteLink } from "./RouteLink";
-
-/**
- * Name: ShippingAddress
- * Purpose: Show the fictional delivery details every order uses.
- * Inputs:
- *   - None
- *
- * Output:
- *   - An address element.
- */
-export function ShippingAddress() {
-  return (
-    <address>
-      {demoShipping.name}<br />
-      {demoShipping.street}<br />
-      {demoShipping.city}, {demoShipping.region} {demoShipping.postalCode}
-    </address>
-  );
-}
+import { SummaryLayout } from "./OrderSummary";
+import { PurchaseItem, PurchaseItems, ShippingAddress } from "./PurchaseDetails";
+import { EmptyCartNotice } from "./ShopNotice";
 
 /**
  * Name: CheckoutPage
@@ -45,37 +26,25 @@ export function CheckoutPage({ lines, totals, navigate, onPlaceOrder }: {
   navigate: Navigate;
   onPlaceOrder: () => void;
 }) {
-  if (lines.length === 0) {
-    return (
-      <section className="checkout-page">
-        <h1>Checkout</h1>
-        <p className="empty">Your cart is empty.</p>
-        <RouteLink to={resultsRoute()} navigate={navigate}>Continue shopping</RouteLink>
-      </section>
-    );
-  }
+  if (lines.length === 0) return <EmptyCartNotice className="checkout-page" heading="Checkout" navigate={navigate} />;
   const items: ReactElement[] = [];
   for (const { product, variant, quantity, lineTotal } of lines) {
-    items.push(<li key={variant.id}>{quantity} × {variantName(product, variant.color)} <span>{formatPrice(lineTotal)}</span></li>);
+    items.push(<PurchaseItem key={variant.id} quantity={quantity} name={variantName(product, variant.color)} total={lineTotal} />);
   }
   return (
     <section className="checkout-page">
       <h1>Checkout</h1>
       <p className="demo-note">Chairly is a demonstration store. Nothing is charged or shipped, and no details are needed.</p>
-      <div className="cart-layout">
+      <SummaryLayout totals={totals} actions={<button type="button" onClick={onPlaceOrder}>Place order</button>}>
         <div>
           <h2>Deliver to</h2>
-          <ShippingAddress />
+          <ShippingAddress address={demoShipping} />
           <h2>Payment</h2>
           <label className="payment"><input type="radio" name="payment" checked readOnly /> {demoPayment}</label>
           <h2>Items</h2>
-          <ul className="checkout-items" aria-label="Items">{items}</ul>
+          <PurchaseItems label="Items">{items}</PurchaseItems>
         </div>
-        <aside className="cart-aside">
-          <OrderSummary totals={totals} />
-          <button type="button" onClick={onPlaceOrder}>Place order</button>
-        </aside>
-      </div>
+      </SummaryLayout>
     </section>
   );
 }

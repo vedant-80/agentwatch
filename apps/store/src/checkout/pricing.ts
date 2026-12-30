@@ -57,6 +57,21 @@ export function totalsFor(subtotal: Cents): Totals {
 }
 
 /**
+ * Name: lineTotal
+ * Purpose: Price several units of one variant. Carts and placed orders both use it, so a confirmation shows
+ *   the same line amounts the checkout did.
+ * Inputs:
+ *   - unitPrice: The price of one unit in cents.
+ *   - quantity: The number of units.
+ *
+ * Output:
+ *   - The line's total in cents.
+ */
+export function lineTotal(unitPrice: Cents, quantity: number): Cents {
+  return unitPrice * quantity;
+}
+
+/**
  * Name: priceCart
  * Purpose: Resolve each cart line against the catalog and total the cart.
  * Inputs:
@@ -73,9 +88,9 @@ export function priceCart(cart: Cart, catalog: readonly Product[]): { lines: Pri
   for (const { variantId, quantity } of cart) {
     const found = findVariant(catalog, variantId);
     if (!found) throw new Error(`Cart holds unknown variant ${variantId}`);
-    const lineTotal = found.variant.price * quantity;
-    lines.push({ ...found, quantity, lineTotal });
-    subtotal += lineTotal;
+    const total = lineTotal(found.variant.price, quantity);
+    lines.push({ ...found, quantity, lineTotal: total });
+    subtotal += total;
   }
   return { lines, totals: totalsFor(subtotal) };
 }

@@ -22,7 +22,8 @@ import { useRoute } from "./routing/useRoute";
 /**
  * Name: Page
  * Purpose: Resolve the current route against the catalog and shop state and render its page. Pages receive the
- *   data they show and callbacks for changes rather than reading the catalog or shop themselves.
+ *   data they show and callbacks for changes rather than reading the catalog or shop themselves. Cart edits go
+ *   straight to the Shop's bound commands; only adding a variant and placing an order need adapting here.
  * Inputs:
  *   - route: The current Route. The bot fixture is rendered by main.tsx, never here.
  *   - navigate: Function that changes the route.
@@ -44,33 +45,6 @@ function Page({ route, navigate, snapshot, shop }: { route: Route; navigate: Nav
    */
   function addVariant(variant: Variant) {
     shop.add(variant.id);
-  }
-
-  /**
-   * Name: changeQuantity
-   * Purpose: Set how many units of a cart line to buy.
-   * Inputs:
-   *   - variantId: The line to change.
-   *   - quantity: The quantity chosen from the menu.
-   *
-   * Output:
-   *   - None (void)
-   */
-  function changeQuantity(variantId: string, quantity: number) {
-    shop.setQuantity(variantId, quantity);
-  }
-
-  /**
-   * Name: removeLine
-   * Purpose: Delete a cart line.
-   * Inputs:
-   *   - variantId: The line to delete.
-   *
-   * Output:
-   *   - None (void)
-   */
-  function removeLine(variantId: string) {
-    shop.remove(variantId);
   }
 
   /**
@@ -99,7 +73,7 @@ function Page({ route, navigate, snapshot, shop }: { route: Route; navigate: Nav
     }
     case "cart": {
       const { lines, totals } = priceCart(snapshot.cart, catalog);
-      return <CartPage lines={lines} totals={totals} navigate={navigate} onQuantity={changeQuantity} onRemove={removeLine} />;
+      return <CartPage lines={lines} totals={totals} navigate={navigate} onQuantity={shop.setQuantity} onRemove={shop.remove} />;
     }
     case "checkout": {
       const { lines, totals } = priceCart(snapshot.cart, catalog);
