@@ -1,0 +1,7 @@
+body { margin: 0; background: #151e25; color: #f7faf8; font: 14px system-ui, sans-serif; }
+#root { display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
+header { display: flex; align-items: center; gap: 1.5rem; padding: 1rem 4vw; }
+strong { font-size: 1.15rem; letter-spacing: -.04em; }
+span { color: #89e8bd; }
+a { margin-left: auto; color: inherit; text-underline-offset: 4px; }
+iframe { border: 0; height: 100%; width: 100%; }
