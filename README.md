@@ -1,8 +1,9 @@
 # AgentWatch
 
 A desktop shopping experiment for comparing human and automated browsing.
-The shell embeds a one-chair store and shows separate counts of browser clicks and cart updates.
-The cart counter is local to each page. A local bot demonstrates a separate browser.
+The shell embeds Chairly, a fictional store of 24 chairs, and shows separate counts of browser
+clicks and cart updates. The cart is local to each page and resets on refresh. A local bot
+demonstrates a separate browser on a frozen one-product page.
 
 ## Run locally
 
@@ -33,11 +34,11 @@ Refresh AgentWatch to start a new run. Check the shell counters in order.
 | Action | Store clicks | Cart updates |
 | --- | --- | --- |
 | Click the AgentWatch header | 0 | 0 |
-| Click the chair image | 1 | 0 |
+| Click the black Alder Task Chair image in the results | 1 | 0 |
 | Click Add to cart twice | 3 | 2 |
 
 The embedded cart should read **Cart (2)**.
-Click **Open store**. The new tab should start at **Cart (0)**. Adding there
+Click **Open store**. The new tab should start at **Cart (0)** on the results. Adding a chair there
 should leave the original tab at **Cart (2)** with the counters unchanged.
 
 The embedded store sends versioned click and cart records via `postMessage`.
@@ -47,7 +48,11 @@ The standalone page does not publish events. Only totals stay in memory.
 ## Layout
 
 - `apps/web` owns the surrounding interface and shopping viewport.
-- `apps/store` owns the independent shopping experience.
+- `apps/store` owns the independent shopping experience. `catalog/`, `cart/cart.ts` and
+  `routing/route.ts` are pure TypeScript with no React or DOM. `App.tsx` is the composition root:
+  it resolves routes against the catalog and hands pages the products to render. `components/`
+  only render. The `useRoute` and `useCart` hooks adapt history and React state to the pure modules.
+  `fixture/` is the frozen bot page at `/?fixture=bot`.
 - `apps/runner` drives the local bot browser. `session.ts` owns control state, `runner.ts`
   the browser, `sandbox.ts` its confinement and `server.ts` the WebSocket transport.
 - `packages/contracts` defines the iframe messages and the runner protocol with their validation.
@@ -57,7 +62,7 @@ The standalone page does not publish events. Only totals stay in memory.
 
 ## Verify milestone 03
 
-Select **Run bot** in the shell. The local browser opens the product and adds one chair.
+Select **Run bot** in the shell. The local browser opens the fixture product and adds one chair.
 Pointer and keyboard input over the preview should have no effect. The preview ends with
 two clicks and one chair. **Back to human** starts a new, empty store. The frame timing
 and memory readings are described in [the experiment notes](docs/decisions/0003-local-browser.md).
@@ -72,3 +77,19 @@ request during a paused run should show a busy message.
 
 See [control decisions](docs/decisions/0004-control-channel.md) for the difference
 between takeover and starting a new session.
+
+## Verify milestone 05
+
+Open the [standalone store](http://127.0.0.1:5174). It starts on **Chairs** with 24 results.
+
+| Action | Expected |
+| --- | --- |
+| Tick **Office chair** and **Black**, then choose **Under $150** | 3 results: Alder, Corvo ($149.99) and Nimbus. The URL changes, but Back history does not grow. |
+| Open the Corvo card, then press browser Back | Reviews show "Showing 2 of 487". Back returns to the same three results with the filters still ticked. |
+| Search for "black office chair", then choose **Under $150** | 8 results, narrowed to the same 3 |
+| Change the sort | Prices or ratings reorder and the URL records the sort |
+| Pick **Lounge chair** and **Under $100** | An empty state. **Clear filters** restores all 24. |
+
+A product is listed only when one of its variants matches every filter and search term on its
+own. That variant is preselected. Halden at exactly $150 is excluded from "Under $150". See the
+[storefront decisions](docs/decisions/0005-storefront.md).

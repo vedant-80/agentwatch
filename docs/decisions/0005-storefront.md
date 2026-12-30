@@ -13,6 +13,8 @@ Chairly is a client-only React app with 24 fictional chairs in a typed, in-memor
 
 **Routing.** A small History API router, no dependency. Pages are `/` (results, with filters in the query string) and `/products/:slug?variant=`. Changing pages pushes a history entry. Filters, sorting, search on the results page and variant choice replace the current one. "Results → product → Back" is therefore three entries, and filtering adds no page, which is the page-entry rule milestone 12 will measure. The location hash is preserved because it carries the shell's run ID. The in-page Back link calls `history.back()` when the previous entry is a store page, so it matches browser Back.
 
+**Module boundaries.** `catalog/` holds the data, search and lookup rules, `cart/cart.ts` the cart rules and `routing/route.ts` URL encoding. None of them imports React, the DOM or presentation details. Screen colors live in `components/palette.ts`, so the catalog names colors but does not paint them. `App.tsx` is the composition root. It resolves each route against the catalog and passes pages the matches, product and variant to render. Components never import the catalog data. `useRoute` and `useCart` are thin adapters from the browser history and React state to the pure modules, and only `useRoute` touches `window.history`. Store links are anchors with real URLs. A plain click navigates in-page, and a modifier click is left to the browser.
+
 **Bot fixture.** `/?fixture=bot` still renders the frozen one-product page, with its CSS scoped under `.fixture`. The runner, its sandbox allowlist and the 03/04 experiments are unchanged. The bot moves to the full catalog in 19.
 
 ## Consequences
@@ -23,4 +25,4 @@ Chairly is a client-only React app with 24 fictional chairs in a typed, in-memor
 
 ## Revisit
 
-Replace the SVG renderer if the flat look undermines the "realistic store" goal in user testing. Reconsider pushing a history entry per search if page-entry metrics in 12 treat searches as page views.
+Replace the SVG renderer if the flat look undermines the "realistic store" goal in user testing. Reconsider whether a search from a product page should push a results entry, and whether the logo on the results page should replace rather than push, once page-entry metrics in 12 define what counts as a view.

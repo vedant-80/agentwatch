@@ -1,9 +1,14 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { publishCart, watchClicks } from "./bridge";
-import { addToCart, cartQuantity, emptyCart, type Cart } from "./cart/cart";
+import { cartQuantity } from "./cart/cart";
+import { useCart } from "./cart/useCart";
+import { findProduct, selectVariant } from "./catalog/lookup";
+import { catalog } from "./catalog/products";
+import { search } from "./catalog/query";
 import type { Variant } from "./catalog/types";
 import { Header } from "./components/Header";
-import { NotFound, ProductPage } from "./components/ProductPage";
+import { NotFound } from "./components/NotFound";
+import { ProductPage } from "./components/ProductPage";
 import { ResultsPage } from "./components/ResultsPage";
 import type { Route } from "./routing/route";
 import type { Navigate } from "./routing/useRoute";
@@ -11,7 +16,8 @@ import { useRoute } from "./routing/useRoute";
 
 /**
  * Name: Page
- * Purpose: Choose the page component for the current route.
+ * Purpose: Resolve the current route against the catalog and render its page. Pages receive the products they
+ *   show rather than reading the catalog themselves.
  * Inputs:
  *   - route: The current Route. The bot fixture is rendered by main.tsx, never here.
  *   - navigate: Function that changes the route.
@@ -22,10 +28,17 @@ import { useRoute } from "./routing/useRoute";
  */
 function Page({ route, navigate, onAdd }: { route: Route; navigate: Navigate; onAdd: (variant: Variant) => void }) {
   switch (route.page) {
-    case "results": return <ResultsPage query={route.query} navigate={navigate} />;
-    case "product": return <ProductPage key={route.slug} slug={route.slug} variantId={route.variantId} navigate={navigate} onAdd={onAdd} />;
+    case "results":
+      return <ResultsPage query={route.query} matches={search(catalog, route.query)} navigate={navigate} />;
+    case "product": {
+      const product = findProduct(catalog, route.slug);
+      if (!product) return <NotFound navigate={navigate} />;
+      const variant = selectVariant(product, route.variantId);
+      return <ProductPage key={product.slug} product={product} variant={variant} navigate={navigate} onAdd={onAdd} />;
+    }
     case "fixture":
-    case "not-found": return <NotFound navigate={navigate} />;
+    case "not-found":
+      return <NotFound navigate={navigate} />;
   }
 }
 
@@ -41,7 +54,7 @@ function Page({ route, navigate, onAdd }: { route: Route; navigate: Navigate; on
  */
 export function App() {
   const [route, navigate] = useRoute();
-  const [cart, setCart] = useState<Cart>(emptyCart);
+  const { cart, add } = useCart();
   const quantity = cartQuantity(cart);
   useLayoutEffect(watchClicks, []);
 
@@ -61,7 +74,7 @@ export function App() {
 
   /**
    * Name: addVariant
-   * Purpose: Add one unit of a variant to the cart.
+   * Purpose: Add one unit of the variant the shopper chose to the cart.
    * Inputs:
    *   - variant: The variant to add.
    *
@@ -69,25 +82,12 @@ export function App() {
    *   - None (void)
    */
   function addVariant(variant: Variant) {
-    setCart(
-      /**
-       * Name: withVariant
-       * Purpose: Derive the next cart from the latest one, so rapid clicks are all counted.
-       * Inputs:
-       *   - current: The cart before this addition.
-       *
-       * Output:
-       *   - The cart with one more unit of the variant.
-       */
-      function withVariant(current) {
-        return addToCart(current, variant.id);
-      },
-    );
+    add(variant.id);
   }
 
   return (
     <>
-      <Header key={route.page === "results" ? route.query.text : route.page} route={route} navigate={navigate} quantity={quantity} />
+      <Header route={route} navigate={navigate} quantity={quantity} />
       <main className="store-main">
         <Page route={route} navigate={navigate} onAdd={addVariant} />
       </main>

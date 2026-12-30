@@ -1,38 +1,78 @@
-import { useState, type MouseEvent, type ReactElement } from "react";
-import { formatDelivery, formatPrice } from "../catalog/format";
-import { catalog } from "../catalog/products";
-import { defaultQuery, findProduct } from "../catalog/query";
+import { useState, type ReactElement } from "react";
+import { formatDelivery, formatPrice, variantName } from "../catalog/format";
 import { categories, colors, type Product, type Variant } from "../catalog/types";
-import { canGoBack, type Navigate } from "../routing/useRoute";
+import { productRoute, resultsRoute } from "../routing/route";
+import type { Navigate } from "../routing/useRoute";
 import { ChairImage } from "./ChairImage";
+import { ColorOption } from "./ColorOption";
+import { BackLink } from "./RouteLink";
 import { Stars } from "./Stars";
 
 /**
- * Name: BackLink
- * Purpose: Return to the previous store page with history.back(), so in-page Back and browser Back behave the
- *   same. When the product was opened directly there is no store page behind it, so open the results instead.
+ * Name: VariantOptions
+ * Purpose: Let a shopper pick one of a product's color variants with a radio group named by the selected color.
  * Inputs:
- *   - navigate: Function that changes the route.
+ *   - product: The product whose variants to offer.
+ *   - selected: The variant currently shown.
+ *   - onSelect: Called with the variant the shopper picks.
  *
  * Output:
- *   - An anchor element labeled "Back to results".
+ *   - A fieldset element containing one labeled radio button per variant.
  */
-function BackLink({ navigate }: { navigate: Navigate }) {
-  /**
-   * Name: goBack
-   * Purpose: Leave the product page through history when possible.
-   * Inputs:
-   *   - event: The click on the link.
-   *
-   * Output:
-   *   - None (void)
-   */
-  function goBack(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-    if (canGoBack()) window.history.back();
-    else navigate({ page: "results", query: defaultQuery }, "push");
+function VariantOptions({ product, selected, onSelect }: {
+  product: Product;
+  selected: Variant;
+  onSelect: (variant: Variant) => void;
+}) {
+  const options: ReactElement[] = [];
+  for (const option of product.variants) {
+    options.push(
+      <label key={option.id} className="swatch-option">
+        <input
+          type="radio"
+          name="color"
+          checked={option.id === selected.id}
+          onChange={
+            /**
+             * Name: chooseVariant
+             * Purpose: Report that this variant was picked.
+             * Inputs:
+             *   - None
+             *
+             * Output:
+             *   - None (void)
+             */
+            function chooseVariant() {
+              onSelect(option);
+            }
+          }
+        />
+        <ColorOption color={option.color} />
+      </label>,
+    );
   }
-  return <a className="back" href="/" onClick={goBack}>← Back to results</a>;
+  return (
+    <fieldset className="variants">
+      <legend>Color: {colors[selected.color]}</legend>
+      {options}
+    </fieldset>
+  );
+}
+
+/**
+ * Name: DetailList
+ * Purpose: Show a headed bullet list of product details such as materials or features.
+ * Inputs:
+ *   - title: The list heading.
+ *   - items: The detail strings, each distinct.
+ *
+ * Output:
+ *   - A div element containing an h2 heading and an unordered list.
+ */
+function DetailList({ title, items }: { title: string; items: readonly string[] }) {
+  const entries: ReactElement[] = [];
+  for (const item of items) entries.push(<li key={item}>{item}</li>);
+  return <div><h2>{title}</h2><ul>{entries}</ul></div>;
 }
 
 /**
@@ -42,7 +82,7 @@ function BackLink({ navigate }: { navigate: Navigate }) {
  *   - product: The product whose reviews to list.
  *
  * Output:
- *   - A section element headed "Reviews".
+ *   - A section element headed "Reviews", exposed as a region of that name.
  */
 function Reviews({ product }: { product: Product }) {
   const items: ReactElement[] = [];
@@ -68,79 +108,56 @@ function Reviews({ product }: { product: Product }) {
 /**
  * Name: ProductPage
  * Purpose: Show a product with its variants, delivery estimate, details and reviews, and add the selected
- *   variant to the cart. Changing the color rewrites the current history entry.
+ *   variant to the cart. Changing the color rewrites the current history entry. Render it with a key per
+ *   product so the "added" confirmation does not carry over to another product.
  * Inputs:
- *   - slug: The product's URL slug.
- *   - variantId: The variant named in the URL, or null to select the first variant.
+ *   - product: The product to show.
+ *   - variant: The selected variant, which belongs to the product.
  *   - navigate: Function that changes the route.
  *   - onAdd: Called with the selected variant when the shopper adds it to the cart.
  *
  * Output:
- *   - An article element for the product, or the not-found page for an unknown slug.
+ *   - An article element for the product.
  */
-export function ProductPage({ slug, variantId, navigate, onAdd }: {
-  slug: string;
-  variantId: string | null;
+export function ProductPage({ product, variant, navigate, onAdd }: {
+  product: Product;
+  variant: Variant;
   navigate: Navigate;
   onAdd: (variant: Variant) => void;
 }) {
-  const product = findProduct(catalog, slug);
   const [added, setAdded] = useState<Variant | null>(null);
-  if (!product) return <NotFound navigate={navigate} />;
 
-  const variant = product.variants.find(
-    /**
-     * Name: isRequested
-     * Purpose: Find the variant named in the URL.
-     * Inputs:
-     *   - candidate: One of the product's variants.
-     *
-     * Output:
-     *   - A boolean that is true for the requested variant.
-     */
-    function isRequested(candidate) {
-      return candidate.id === variantId;
-    },
-  ) ?? product.variants[0];
-
-  const swatches: ReactElement[] = [];
-  for (const option of product.variants) {
-    swatches.push(
-      <label key={option.id} className="swatch-option">
-        <input
-          type="radio"
-          name="color"
-          checked={option.id === variant.id}
-          onChange={
-            /**
-             * Name: chooseVariant
-             * Purpose: Select this variant in place of the current history entry.
-             * Inputs:
-             *   - None
-             *
-             * Output:
-             *   - None (void)
-             */
-            function chooseVariant() {
-              setAdded(null);
-              navigate({ page: "product", slug: product.slug, variantId: option.id }, "replace");
-            }
-          }
-        />
-        <span className="swatch" style={{ background: colors[option.color].hex }} aria-hidden="true" />
-        {colors[option.color].label}
-      </label>,
-    );
+  /**
+   * Name: showVariant
+   * Purpose: Show another variant in place of the current history entry and clear the previous confirmation.
+   * Inputs:
+   *   - next: The variant the shopper picked.
+   *
+   * Output:
+   *   - None (void)
+   */
+  function showVariant(next: Variant) {
+    setAdded(null);
+    navigate(productRoute(product.slug, next.id), "replace");
   }
 
-  const materials: ReactElement[] = [];
-  for (const material of product.materials) materials.push(<li key={material}>{material}</li>);
-  const features: ReactElement[] = [];
-  for (const feature of product.features) features.push(<li key={feature}>{feature}</li>);
+  /**
+   * Name: addSelected
+   * Purpose: Add the selected variant to the cart and confirm it on the page.
+   * Inputs:
+   *   - None
+   *
+   * Output:
+   *   - None (void)
+   */
+  function addSelected() {
+    onAdd(variant);
+    setAdded(variant);
+  }
 
   return (
     <article className="product-page">
-      <BackLink navigate={navigate} />
+      <BackLink className="back" fallback={resultsRoute()} navigate={navigate}>← Back to results</BackLink>
       <div className="product-main">
         <ChairImage className="product-image" product={product} color={variant.color} />
         <div className="product-info">
@@ -148,71 +165,18 @@ export function ProductPage({ slug, variantId, navigate, onAdd }: {
           <h1>{product.name}</h1>
           <Stars rating={product.rating} count={product.reviewCount} />
           <p className="price">{formatPrice(variant.price)}</p>
-          <fieldset className="variants">
-            <legend>Color: {colors[variant.color].label}</legend>
-            {swatches}
-          </fieldset>
+          <VariantOptions product={product} selected={variant} onSelect={showVariant} />
           <p className="delivery">{formatDelivery(product.delivery)}</p>
-          <button
-            type="button"
-            onClick={
-              /**
-               * Name: addSelected
-               * Purpose: Add the selected variant to the cart and confirm it on the page.
-               * Inputs:
-               *   - None
-               *
-               * Output:
-               *   - None (void)
-               */
-              function addSelected() {
-                onAdd(variant);
-                setAdded(variant);
-              }
-            }
-          >
-            Add to cart
-          </button>
-          <p className="added" aria-live="polite">{added && `Added ${colors[added.color].label} ${product.name} to cart`}</p>
+          <button type="button" onClick={addSelected}>Add to cart</button>
+          <p className="added" aria-live="polite">{added && `Added ${variantName(product, added.color)} to cart`}</p>
           <p>{product.description}</p>
           <div className="details">
-            <div><h2>Materials</h2><ul>{materials}</ul></div>
-            <div><h2>Features</h2><ul>{features}</ul></div>
+            <DetailList title="Materials" items={product.materials} />
+            <DetailList title="Features" items={product.features} />
           </div>
         </div>
       </div>
       <Reviews product={product} />
     </article>
-  );
-}
-
-/**
- * Name: NotFound
- * Purpose: Explain that a page or product does not exist and offer a way back to the chairs.
- * Inputs:
- *   - navigate: Function that changes the route.
- *
- * Output:
- *   - A section element with a link to the results.
- */
-export function NotFound({ navigate }: { navigate: Navigate }) {
-  /**
-   * Name: showChairs
-   * Purpose: Open the unfiltered results as a new page.
-   * Inputs:
-   *   - event: The click on the link.
-   *
-   * Output:
-   *   - None (void)
-   */
-  function showChairs(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-    navigate({ page: "results", query: defaultQuery }, "push");
-  }
-  return (
-    <section className="not-found">
-      <h1>We couldn't find that page</h1>
-      <a href="/" onClick={showChairs}>Browse all chairs</a>
-    </section>
   );
 }

@@ -1,42 +1,40 @@
-import { useState, type FormEvent, type MouseEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { defaultQuery } from "../catalog/query";
-import type { Route } from "../routing/route";
+import { resultsRoute, type Route } from "../routing/route";
 import type { Navigate } from "../routing/useRoute";
-import { isPlainClick } from "./links";
+import { RouteLink } from "./RouteLink";
 
 /**
- * Name: Header
- * Purpose: Show the Chairly logo, the optional search box and the cart count on every store page.
+ * Name: routeText
+ * Purpose: Read the search text a route carries, which the search box starts from.
  * Inputs:
- *   - route: The current Route; a search from the results page keeps its filters.
- *   - navigate: Function that changes the route.
- *   - quantity: Number of units in the cart.
+ *   - route: The current Route.
  *
  * Output:
- *   - A header element. Its cart count is the page's only status region.
+ *   - The results page's search text, or an empty string on any other page.
  */
-export function Header({ route, navigate, quantity }: { route: Route; navigate: Navigate; quantity: number }) {
-  const [text, setText] = useState(route.page === "results" ? route.query.text : "");
+function routeText(route: Route): string {
+  return route.page === "results" ? route.query.text : "";
+}
 
-  /**
-   * Name: goHome
-   * Purpose: Open the unfiltered chair results as a new page, unless the click should open a new tab.
-   * Inputs:
-   *   - event: The click on the logo link.
-   *
-   * Output:
-   *   - None (void)
-   */
-  function goHome(event: MouseEvent<HTMLAnchorElement>) {
-    if (!isPlainClick(event)) return;
-    event.preventDefault();
-    navigate({ page: "results", query: defaultQuery }, "push");
-  }
+/**
+ * Name: SearchBox
+ * Purpose: Let a shopper search by typing. On the results page a search replaces the current entry and keeps
+ *   the filters and sort; from another page it opens the results as a new page. Typing is optional: every
+ *   result can also be reached through the filters.
+ * Inputs:
+ *   - route: The current Route.
+ *   - navigate: Function that changes the route.
+ *
+ * Output:
+ *   - A search form with a labeled search box and a Search button.
+ */
+function SearchBox({ route, navigate }: { route: Route; navigate: Navigate }) {
+  const [text, setText] = useState(routeText(route));
 
   /**
    * Name: submitSearch
-   * Purpose: Search for the typed text. On the results page the search replaces the current entry and keeps
-   *   the filters; from another page it opens results as a new page.
+   * Purpose: Show results for the typed text.
    * Inputs:
    *   - event: The search form's submit event.
    *
@@ -45,36 +43,54 @@ export function Header({ route, navigate, quantity }: { route: Route; navigate: 
    */
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (route.page === "results") navigate({ page: "results", query: { ...route.query, text } }, "replace");
-    else navigate({ page: "results", query: { ...defaultQuery, text } }, "push");
+    if (route.page === "results") navigate(resultsRoute({ ...route.query, text }), "replace");
+    else navigate(resultsRoute({ ...defaultQuery, text }), "push");
+  }
+
+  /**
+   * Name: updateText
+   * Purpose: Keep the controlled search box in step with typing.
+   * Inputs:
+   *   - event: The input's change event.
+   *
+   * Output:
+   *   - None (void)
+   */
+  function updateText(event: ChangeEvent<HTMLInputElement>) {
+    setText(event.target.value);
   }
 
   return (
+    <form className="search" role="search" onSubmit={submitSearch}>
+      <input
+        type="search"
+        aria-label="Search chairs"
+        placeholder="Search chairs, colors, materials"
+        value={text}
+        onChange={updateText}
+      />
+      <button type="submit">Search</button>
+    </form>
+  );
+}
+
+/**
+ * Name: Header
+ * Purpose: Show the Chairly logo, the optional search box and the cart count on every store page. The search
+ *   box restarts from the route's text whenever that text or the page changes, for example after Back.
+ * Inputs:
+ *   - route: The current Route; a search from the results page keeps its filters.
+ *   - navigate: Function that changes the route.
+ *   - quantity: Number of units in the cart.
+ *
+ * Output:
+ *   - A header element. Its cart count is the page's only status region, which tests and the runner read.
+ */
+export function Header({ route, navigate, quantity }: { route: Route; navigate: Navigate; quantity: number }) {
+  return (
     <header className="store-header">
-      <a className="logo" href="/" onClick={goHome}>Chairly</a>
-      <form className="search" role="search" onSubmit={submitSearch}>
-        <input
-          type="search"
-          aria-label="Search chairs"
-          placeholder="Search chairs, colors, materials"
-          value={text}
-          onChange={
-            /**
-             * Name: updateText
-             * Purpose: Keep the controlled search box in step with typing.
-             * Inputs:
-             *   - event: The input's change event.
-             *
-             * Output:
-             *   - None (void)
-             */
-            function updateText(event) {
-              setText(event.target.value);
-            }
-          }
-        />
-        <button type="submit">Search</button>
-      </form>
+      <RouteLink className="logo" to={resultsRoute()} navigate={navigate}>Chairly</RouteLink>
+      <SearchBox key={`${route.page}:${routeText(route)}`} route={route} navigate={navigate} />
       <span className="cart-count" role="status">Cart ({quantity})</span>
     </header>
   );

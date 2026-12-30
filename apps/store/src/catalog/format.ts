@@ -1,4 +1,4 @@
-import type { Cents } from "./types";
+import { colors, type Cents, type Color, type Product } from "./types";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -39,4 +39,18 @@ export function formatLimit(cents: Cents): string {
  */
 export function formatDelivery(delivery: { minDays: number; maxDays: number }): string {
   return `Delivers in ${delivery.minDays}–${delivery.maxDays} business days`;
+}
+
+/**
+ * Name: variantName
+ * Purpose: Name one color of a product the way shoppers and image labels see it.
+ * Inputs:
+ *   - product: The product.
+ *   - color: The variant's upholstery color.
+ *
+ * Output:
+ *   - A string such as "Black Alder Task Chair".
+ */
+export function variantName(product: Product, color: Color): string {
+  return `${colors[color]} ${product.name}`;
 }

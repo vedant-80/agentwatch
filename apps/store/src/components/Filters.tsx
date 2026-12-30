@@ -1,104 +1,76 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { formatLimit } from "../catalog/format";
-import { defaultQuery, priceLimits, type ResultQuery } from "../catalog/query";
-import { categories, colors, type Category, type Color } from "../catalog/types";
+import { isFiltered, priceLimits, toggleFilter, withoutFilters, type ListFilter, type ResultQuery } from "../catalog/query";
+import { categories, colors, type Category, type Cents, type Color } from "../catalog/types";
+import { ColorOption } from "./ColorOption";
 
 /**
- * Name: toggle
- * Purpose: Add a value to a list or remove it if present, keeping the list's order.
+ * Name: CheckboxGroup
+ * Purpose: Show one list filter as a fieldset of checkboxes, each toggling one option of that filter.
  * Inputs:
- *   - list: The currently selected values.
- *   - value: The value whose checkbox changed.
+ *   - legend: The fieldset's visible name, which also names the group for assistive technology.
+ *   - query: The active result query.
+ *   - filter: Which list filter the checkboxes edit, "categories" or "colors".
+ *   - options: Every option of that filter, in display order.
+ *   - label: Renders an option's label content, which forms the checkbox's accessible name.
+ *   - onChange: Called with the updated query when a checkbox changes.
  *
  * Output:
- *   - A new array with the value added at the end or removed.
+ *   - A fieldset element with one labeled checkbox per option.
  */
-export function toggle<T>(list: readonly T[], value: T): T[] {
-  return list.includes(value) ? list.filter(
-    /**
-     * Name: isOther
-     * Purpose: Keep every value except the one being removed.
-     * Inputs:
-     *   - item: One selected value.
-     *
-     * Output:
-     *   - A boolean that is true for values to keep.
-     */
-    function isOther(item) {
-      return item !== value;
-    },
-  ) : [...list, value];
+function CheckboxGroup<F extends ListFilter>({ legend, query, filter, options, label, onChange }: {
+  legend: string;
+  query: ResultQuery;
+  filter: F;
+  options: readonly ResultQuery[F][number][];
+  label: (option: ResultQuery[F][number]) => ReactNode;
+  onChange: (query: ResultQuery) => void;
+}) {
+  const selected: readonly string[] = query[filter];
+  const boxes: ReactElement[] = [];
+  for (const option of options) {
+    boxes.push(
+      <label key={option}>
+        <input
+          type="checkbox"
+          checked={selected.includes(option)}
+          onChange={
+            /**
+             * Name: toggleOption
+             * Purpose: Include or exclude this option.
+             * Inputs:
+             *   - None
+             *
+             * Output:
+             *   - None (void)
+             */
+            function toggleOption() {
+              onChange(toggleFilter(query, filter, option));
+            }
+          }
+        />
+        {label(option)}
+      </label>,
+    );
+  }
+  return <fieldset><legend>{legend}</legend>{boxes}</fieldset>;
 }
 
 /**
- * Name: Filters
- * Purpose: Let a shopper narrow results by category, color and price without typing.
+ * Name: PriceOptions
+ * Purpose: Show the price filter as radio buttons: "Any price" followed by each strict upper limit.
  * Inputs:
  *   - query: The active result query.
- *   - onChange: Called with the updated query whenever a filter changes.
+ *   - onChange: Called with the updated query when a radio button is chosen.
  *
  * Output:
- *   - An aside element containing the category, color and price fieldsets and a Clear filters button.
+ *   - A fieldset element named "Price" with one labeled radio button per limit.
  */
-export function Filters({ query, onChange }: { query: ResultQuery; onChange: (query: ResultQuery) => void }) {
-  const categoryBoxes: ReactElement[] = [];
-  for (const key of Object.keys(categories) as Category[]) {
-    categoryBoxes.push(
-      <label key={key}>
-        <input
-          type="checkbox"
-          checked={query.categories.includes(key)}
-          onChange={
-            /**
-             * Name: toggleCategory
-             * Purpose: Include or exclude this category.
-             * Inputs:
-             *   - None
-             *
-             * Output:
-             *   - None (void)
-             */
-            function toggleCategory() {
-              onChange({ ...query, categories: toggle(query.categories, key) });
-            }
-          }
-        />
-        {categories[key]}
-      </label>,
-    );
-  }
-
-  const colorBoxes: ReactElement[] = [];
-  for (const key of Object.keys(colors) as Color[]) {
-    colorBoxes.push(
-      <label key={key}>
-        <input
-          type="checkbox"
-          checked={query.colors.includes(key)}
-          onChange={
-            /**
-             * Name: toggleColor
-             * Purpose: Include or exclude variants of this color.
-             * Inputs:
-             *   - None
-             *
-             * Output:
-             *   - None (void)
-             */
-            function toggleColor() {
-              onChange({ ...query, colors: toggle(query.colors, key) });
-            }
-          }
-        />
-        <span className="swatch" style={{ background: colors[key].hex }} aria-hidden="true" />
-        {colors[key].label}
-      </label>,
-    );
-  }
-
-  const priceOptions: ReactElement[] = [];
-  for (const limit of [null, ...priceLimits]) {
-    priceOptions.push(
+function PriceOptions({ query, onChange }: { query: ResultQuery; onChange: (query: ResultQuery) => void }) {
+  const options: ReactElement[] = [];
+  const limits: (Cents | null)[] = [null, ...priceLimits];
+  for (const limit of limits) {
+    options.push(
       <label key={limit ?? "any"}>
         <input
           type="radio"
@@ -123,32 +95,69 @@ export function Filters({ query, onChange }: { query: ResultQuery; onChange: (qu
       </label>,
     );
   }
+  return <fieldset><legend>Price</legend>{options}</fieldset>;
+}
 
-  const filtered = query.categories.length > 0 || query.colors.length > 0 || query.maxPrice !== null;
+/**
+ * Name: categoryLabel
+ * Purpose: Label a category checkbox with the category's shopper-facing name.
+ * Inputs:
+ *   - category: The category key.
+ *
+ * Output:
+ *   - A string such as "Office chair".
+ */
+function categoryLabel(category: Category): string {
+  return categories[category];
+}
+
+/**
+ * Name: colorLabel
+ * Purpose: Label a color checkbox with a swatch and the color's name.
+ * Inputs:
+ *   - color: The color key.
+ *
+ * Output:
+ *   - A ColorOption element whose accessible name is the color's name.
+ */
+function colorLabel(color: Color): ReactNode {
+  return <ColorOption color={color} />;
+}
+
+const categoryKeys = Object.keys(categories) as Category[];
+const colorKeys = Object.keys(colors) as Color[];
+
+/**
+ * Name: Filters
+ * Purpose: Let a shopper narrow results by category, color and price without typing.
+ * Inputs:
+ *   - query: The active result query.
+ *   - onChange: Called with the updated query whenever a filter changes.
+ *
+ * Output:
+ *   - An aside element, exposed as the "Filters" landmark, containing the category, color and price fieldsets
+ *     and a Clear filters button that is disabled while no filter is active.
+ */
+export function Filters({ query, onChange }: { query: ResultQuery; onChange: (query: ResultQuery) => void }) {
+  /**
+   * Name: clearFilters
+   * Purpose: Remove every category, color and price filter while keeping the search text and sort.
+   * Inputs:
+   *   - None
+   *
+   * Output:
+   *   - None (void)
+   */
+  function clearFilters() {
+    onChange(withoutFilters(query));
+  }
+
   return (
     <aside className="filters" aria-label="Filters">
-      <fieldset><legend>Category</legend>{categoryBoxes}</fieldset>
-      <fieldset><legend>Color</legend>{colorBoxes}</fieldset>
-      <fieldset><legend>Price</legend>{priceOptions}</fieldset>
-      <button
-        type="button"
-        className="secondary"
-        disabled={!filtered}
-        onClick={
-          /**
-           * Name: clearFilters
-           * Purpose: Remove every category, color and price filter while keeping the search text and sort.
-           * Inputs:
-           *   - None
-           *
-           * Output:
-           *   - None (void)
-           */
-          function clearFilters() {
-            onChange({ ...query, categories: defaultQuery.categories, colors: defaultQuery.colors, maxPrice: defaultQuery.maxPrice });
-          }
-        }
-      >
+      <CheckboxGroup legend="Category" query={query} filter="categories" options={categoryKeys} label={categoryLabel} onChange={onChange} />
+      <CheckboxGroup legend="Color" query={query} filter="colors" options={colorKeys} label={colorLabel} onChange={onChange} />
+      <PriceOptions query={query} onChange={onChange} />
+      <button type="button" className="secondary" disabled={!isFiltered(query)} onClick={clearFilters}>
         Clear filters
       </button>
     </aside>

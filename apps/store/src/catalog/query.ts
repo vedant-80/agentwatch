@@ -95,8 +95,52 @@ function variantWords(product: Product, variant: Variant): string[] {
     categories[product.category],
     ...product.materials,
     ...product.features,
-    colors[variant.color].label,
+    colors[variant.color],
   ].join(" "));
+}
+
+/**
+ * Name: passesFilters
+ * Purpose: Decide whether one variant satisfies the category, color and price filters of a query. Within a
+ *   filter any selected value is accepted; across filters every one must hold. Price limits are strict.
+ * Inputs:
+ *   - product: The product that owns the variant.
+ *   - variant: The variant under test.
+ *   - query: The active result query; its text and sort are ignored.
+ *
+ * Output:
+ *   - A boolean that is true when every active filter admits the variant.
+ */
+export function passesFilters(product: Product, variant: Variant, query: ResultQuery): boolean {
+  if (query.categories.length > 0 && !query.categories.includes(product.category)) return false;
+  if (query.colors.length > 0 && !query.colors.includes(variant.color)) return false;
+  return query.maxPrice === null || variant.price < query.maxPrice;
+}
+
+/**
+ * Name: matchesTerms
+ * Purpose: Decide whether every search term prefixes a searchable word of one variant, so partial typing matches.
+ * Inputs:
+ *   - product: The product that owns the variant.
+ *   - variant: The variant under test.
+ *   - terms: Normalized search terms from searchTerms; an empty list matches everything.
+ *
+ * Output:
+ *   - A boolean that is true when each term starts some word of the variant's vocabulary.
+ */
+function matchesTerms(product: Product, variant: Variant, terms: readonly string[]): boolean {
+  const vocabulary = variantWords(product, variant);
+  for (const term of terms) {
+    let found = false;
+    for (const word of vocabulary) {
+      if (word.startsWith(term)) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) return false;
+  }
+  return true;
 }
 
 /**
@@ -111,38 +155,8 @@ function variantWords(product: Product, variant: Variant): string[] {
  * Output:
  *   - A boolean that is true when every term prefixes a word of the variant and every filter admits it.
  */
-export function variantMatches(product: Product, variant: Variant, query: ResultQuery, terms: string[]): boolean {
-  if (query.categories.length > 0 && !query.categories.includes(product.category)) return false;
-  if (query.colors.length > 0 && !query.colors.includes(variant.color)) return false;
-  if (query.maxPrice !== null && !(variant.price < query.maxPrice)) return false;
-  const vocabulary = variantWords(product, variant);
-  return terms.every(
-    /**
-     * Name: termFound
-     * Purpose: Check that a term prefixes at least one word of the variant, so partial typing matches.
-     * Inputs:
-     *   - term: One normalized search term.
-     *
-     * Output:
-     *   - A boolean that is true when some vocabulary word starts with the term.
-     */
-    function termFound(term) {
-      return vocabulary.some(
-        /**
-         * Name: startsWithTerm
-         * Purpose: Test one vocabulary word against the current term.
-         * Inputs:
-         *   - word: One normalized vocabulary word.
-         *
-         * Output:
-         *   - A boolean that is true when the word starts with the term.
-         */
-        function startsWithTerm(word) {
-          return word.startsWith(term);
-        },
-      );
-    },
-  );
+export function variantMatches(product: Product, variant: Variant, query: ResultQuery, terms: readonly string[]): boolean {
+  return passesFilters(product, variant, query) && matchesTerms(product, variant, terms);
 }
 
 /**
@@ -157,7 +171,7 @@ export function variantMatches(product: Product, variant: Variant, query: Result
  * Output:
  *   - The chosen Variant, or undefined when no single variant satisfies the query.
  */
-function bestVariant(product: Product, query: ResultQuery, terms: string[]): Variant | undefined {
+function bestVariant(product: Product, query: ResultQuery, terms: readonly string[]): Variant | undefined {
   let best: Variant | undefined;
   for (const variant of product.variants) {
     if (variantMatches(product, variant, query, terms) && (!best || variant.price < best.price)) best = variant;
@@ -247,29 +261,51 @@ export function search(catalog: readonly Product[], query: ResultQuery): Match[]
   );
 }
 
+/** The list-valued filters of a query, each holding the shopper's selected options. */
+export type ListFilter = "categories" | "colors";
+
 /**
- * Name: findProduct
- * Purpose: Look up a product by its URL slug.
+ * Name: toggleFilter
+ * Purpose: Select an option of a list filter, or deselect it when it is already selected. The order in which
+ *   options were selected is kept, so URLs stay stable.
  * Inputs:
- *   - catalog: The products to search.
- *   - slug: The slug from the product URL.
+ *   - query: The active result query.
+ *   - filter: Which list filter to change, "categories" or "colors".
+ *   - value: The category or color whose selection flips.
  *
  * Output:
- *   - The matching Product, or undefined when the slug is unknown.
+ *   - A new ResultQuery with the value appended to, or removed from, that filter. The input is not modified.
  */
-export function findProduct(catalog: readonly Product[], slug: string): Product | undefined {
-  return catalog.find(
-    /**
-     * Name: hasSlug
-     * Purpose: Compare one product's slug with the requested slug.
-     * Inputs:
-     *   - product: A catalog product.
-     *
-     * Output:
-     *   - A boolean that is true for the requested product.
-     */
-    function hasSlug(product) {
-      return product.slug === slug;
-    },
-  );
+export function toggleFilter<F extends ListFilter>(query: ResultQuery, filter: F, value: ResultQuery[F][number]): ResultQuery {
+  const selected: readonly string[] = query[filter];
+  const next: string[] = [];
+  for (const item of selected) if (item !== value) next.push(item);
+  if (next.length === selected.length) next.push(value);
+  return { ...query, [filter]: next };
+}
+
+/**
+ * Name: isFiltered
+ * Purpose: Tell whether any category, color or price filter is active. Search text and sort are not filters.
+ * Inputs:
+ *   - query: The result query to inspect.
+ *
+ * Output:
+ *   - A boolean that is true when at least one filter narrows the results.
+ */
+export function isFiltered(query: ResultQuery): boolean {
+  return query.categories.length > 0 || query.colors.length > 0 || query.maxPrice !== null;
+}
+
+/**
+ * Name: withoutFilters
+ * Purpose: Remove every category, color and price filter while keeping the search text and sort.
+ * Inputs:
+ *   - query: The result query to clear.
+ *
+ * Output:
+ *   - A new ResultQuery with the default filters.
+ */
+export function withoutFilters(query: ResultQuery): ResultQuery {
+  return { ...query, categories: defaultQuery.categories, colors: defaultQuery.colors, maxPrice: defaultQuery.maxPrice };
 }

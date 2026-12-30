@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
-import { colors, type Color, type Product, type Shape } from "../catalog/types";
-
-const frames = { metal: "#55595e", oak: "#c49a6c", walnut: "#6b4a33" } as const;
+import { variantName } from "../catalog/format";
+import type { Color, Product, Shape } from "../catalog/types";
+import { colorHex, frameHex } from "./palette";
 
 /** Colors used to draw one chair: upholstery, its shadow side, and the frame. */
 type Paint = { fabric: string; shade: string; frame: string };
@@ -229,10 +229,10 @@ function drawShape(shape: Shape, paint: Paint): ReactElement {
  *   - An accessible SVG element labeled with the color and product name, e.g. "Black Alder Task Chair".
  */
 export function ChairImage({ product, color, className }: { product: Product; color: Color; className?: string }) {
-  const fabric = colors[color].hex;
-  const paint = { fabric, shade: darken(fabric, 0.28), frame: frames[product.frame] };
+  const fabric = colorHex[color];
+  const paint = { fabric, shade: darken(fabric, 0.28), frame: frameHex[product.frame] };
   return (
-    <svg className={className} viewBox="0 0 200 200" role="img" aria-label={`${colors[color].label} ${product.name}`}>
+    <svg className={className} viewBox="0 0 200 200" role="img" aria-label={variantName(product, color)}>
       <rect width={200} height={200} fill="#efede6" />
       <ellipse cx={100} cy={190} rx={70} ry={6} fill="#dcd9cf" />
       {drawShape(product.shape, paint)}

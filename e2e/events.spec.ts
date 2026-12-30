@@ -36,8 +36,38 @@ test("counts embedded clicks and cart updates independently and isolates the sta
     await expectCounts(page, 0, 0);
 
     // Opening a product from the results is one browser click and no store update.
+    const src = await page.getByTitle("Shopping environment").getAttribute("src");
+    expect(src).toContain("#run=");
     await store.getByRole("img", { name: "Black Alder Task Chair" }).click();
     await expectCounts(page, 1, 0);
+    // The in-store navigation must keep the run hash the shell bridge relies on.
+    await expect.poll(
+      /**
+       * Name: readStoreFrameURL
+       * Purpose: Read the current URL of the embedded store frame.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - The store frame's URL string, or undefined while no frame is on the store origin.
+       */
+      function readStoreFrameURL() {
+        return page.frames().find(
+          /**
+           * Name: isStoreFrame
+           * Purpose: Select the frame served from the store origin.
+           * Inputs:
+           *   - frame: One frame of the shell page.
+           *
+           * Output:
+           *   - A boolean that is true for the embedded store.
+           */
+          function isStoreFrame(frame) {
+            return frame.url().startsWith(storeOrigin);
+          },
+        )?.url();
+      },
+    ).toBe(`${storeOrigin}/products/alder-task-chair?variant=alder-task-chair-black${new URL(src!).hash}`);
     const add = store.getByRole("button", { name: "Add to cart" });
     await add.click();
     await expectCounts(page, 2, 1);

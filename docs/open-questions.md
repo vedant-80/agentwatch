@@ -9,3 +9,5 @@
 | Should the control clock start at connection or at the first navigation? | The 04 clock starts when the session is created, before Chromium launches, so launch time counts as elapsed. The architecture expects a zero clock at run start. | 11 |
 | Should the session own the run lifecycle as explicit states? | 04 ends a bot run with `session.finish()` called from the fixture script. Stop and retry will need running, finished, stopped and failed states with one owner. | 20 |
 | Should a closing browser block the next run? | The slot is released only after `browser.close()` resolves, so Back to human followed quickly by Run bot can briefly show "Runner busy". | 20 |
+| Where should the purchase objective be evaluated? | The catalog and `passesFilters` live in `apps/store`. Evaluating in the store and emitting a store event keeps the catalog private; evaluating in the shell requires a shared catalog package. Owner to decide. | 07 |
+| Should an order snapshot product, color and price at purchase? | 07 judges the purchased variant. A snapshot keeps that judgment independent of later catalog edits. Proposed: yes. | 06 |

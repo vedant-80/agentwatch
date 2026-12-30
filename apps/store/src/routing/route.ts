@@ -12,6 +12,33 @@ export type Route =
   | { page: "not-found" };
 
 /**
+ * Name: resultsRoute
+ * Purpose: Build the route of the results page for a query.
+ * Inputs:
+ *   - query: The result query to show. Defaults to every chair, unfiltered and in featured order.
+ *
+ * Output:
+ *   - A results Route.
+ */
+export function resultsRoute(query: ResultQuery = defaultQuery): Route {
+  return { page: "results", query };
+}
+
+/**
+ * Name: productRoute
+ * Purpose: Build the route of a product page.
+ * Inputs:
+ *   - slug: The product's URL slug.
+ *   - variantId: The variant to preselect, or null to show the product's first variant.
+ *
+ * Output:
+ *   - A product Route.
+ */
+export function productRoute(slug: string, variantId: string | null): Route {
+  return { page: "product", slug, variantId };
+}
+
+/**
  * Name: listParam
  * Purpose: Read a comma-separated search parameter, keeping only known values in their first-seen order.
  * Inputs:

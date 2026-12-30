@@ -1,15 +1,16 @@
 /** Every price in the store is an integer number of US cents, so $149.99 and $150 never round together. */
 export type Cents = number;
 
+/** Upholstery colors a variant can have, with their shopper-facing names. Rendering colors live in the UI. */
 export const colors = {
-  black: { label: "Black", hex: "#23262a" },
-  gray: { label: "Gray", hex: "#8d9196" },
-  white: { label: "White", hex: "#ecebe6" },
-  blue: { label: "Blue", hex: "#3d5f8f" },
-  green: { label: "Green", hex: "#4d6b4f" },
-  brown: { label: "Brown", hex: "#7a5236" },
-  beige: { label: "Beige", hex: "#d2c3a5" },
-  red: { label: "Red", hex: "#9c3b34" },
+  black: "Black",
+  gray: "Gray",
+  white: "White",
+  blue: "Blue",
+  green: "Green",
+  brown: "Brown",
+  beige: "Beige",
+  red: "Red",
 } as const;
 export type Color = keyof typeof colors;
 
@@ -24,6 +25,9 @@ export type Category = keyof typeof categories;
 
 /** Silhouettes the procedural image renderer knows how to draw. */
 export type Shape = "mesh" | "task" | "executive" | "dining" | "lounge" | "stool" | "outdoor";
+
+/** Wood or metal finish of a chair's legs and base, independent of the variant's upholstery color. */
+export type Frame = "metal" | "oak" | "walnut";
 
 export type Variant = {
   id: string;
@@ -44,8 +48,7 @@ export type Product = {
   name: string;
   category: Category;
   shape: Shape;
-  /** Wood or metal finish of legs and base, drawn independently of the variant's upholstery color. */
-  frame: "metal" | "oak" | "walnut";
+  frame: Frame;
   description: string;
   materials: string[];
   features: string[];

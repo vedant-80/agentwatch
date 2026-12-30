@@ -47,8 +47,25 @@ function currentDepth(): number {
  * Output:
  *   - A boolean that is true when history.back() would stay inside the store.
  */
-export function canGoBack(): boolean {
+function canGoBack(): boolean {
   return currentDepth() > 0;
+}
+
+/**
+ * Name: goBack
+ * Purpose: Return to the previous store page through history.back(), so an in-page Back link behaves like the
+ *   browser's Back button. When the store has no earlier entry, for example after opening a product link
+ *   directly, open the fallback as a new page instead. The popstate listener in useRoute renders the result.
+ * Inputs:
+ *   - navigate: Function that changes the route, used only for the fallback.
+ *   - fallback: The Route to open when there is no store page to return to.
+ *
+ * Output:
+ *   - None (void)
+ */
+export function goBack(navigate: Navigate, fallback: Route): void {
+  if (canGoBack()) window.history.back();
+  else navigate(fallback, "push");
 }
 
 /**
