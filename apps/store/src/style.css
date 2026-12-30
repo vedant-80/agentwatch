@@ -1,12 +1,74 @@
-body { margin: auto; max-width: 1100px; padding: 0 6vw 3rem; background: #fbfaf6; color: #242a24; font: 16px system-ui, sans-serif; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 0; border-bottom: 1px solid #dadbd3; }
-strong { font: 600 1.6rem Georgia, serif; letter-spacing: -.05em; }
-main { margin-top: 6vh; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 7vw; }
-img { width: 100%; border-radius: 8px; }
-small { font-size: .75rem; letter-spacing: .16em; color: #58664d; }
-h1 { font: 400 clamp(2.5rem,5vw,5rem) Georgia, serif; letter-spacing: -.055em; margin: 1rem 0; }
-p { color: #55594f; line-height: 1.6; max-width: 33ch; }
-b { font-size: 1.4rem; }
-button { display: block; margin-top: 2rem; background: #294b3d; color: white; padding: 1rem 3rem; border: none; border-radius: 5px; font: inherit; cursor: pointer; }
+body { margin: 0; background: #fbfaf6; color: #242a24; font: 16px system-ui, sans-serif; }
+button { background: #294b3d; color: white; border: none; border-radius: 5px; font: inherit; cursor: pointer; }
 button:hover { background: #17372c; }
-@media (max-width: 650px) { main { grid-template-columns: 1fr; } }
+button:disabled { opacity: .45; cursor: default; }
+
+/* Frozen one-product bot fixture ("/?fixture=bot"). Keep its geometry unchanged for runner experiments. */
+.fixture { margin: auto; max-width: 1100px; padding: 0 6vw 3rem; }
+.fixture header { display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 0; border-bottom: 1px solid #dadbd3; }
+.fixture strong { font: 600 1.6rem Georgia, serif; letter-spacing: -.05em; }
+.fixture main { margin-top: 6vh; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 7vw; }
+.fixture img { width: 100%; border-radius: 8px; }
+.fixture small { font-size: .75rem; letter-spacing: .16em; color: #58664d; }
+.fixture h1 { font: 400 clamp(2.5rem,5vw,5rem) Georgia, serif; letter-spacing: -.055em; margin: 1rem 0; }
+.fixture p { color: #55594f; line-height: 1.6; max-width: 33ch; }
+.fixture b { font-size: 1.4rem; }
+.fixture button { display: block; margin-top: 2rem; padding: 1rem 3rem; }
+@media (max-width: 650px) { .fixture main { grid-template-columns: 1fr; } }
+
+/* Storefront */
+.store-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 2rem; padding: .9rem 2rem; background: #fbfaf6; border-bottom: 1px solid #dadbd3; }
+.logo { font: 600 1.6rem Georgia, serif; letter-spacing: -.05em; color: inherit; text-decoration: none; }
+.search { display: flex; flex: 1; max-width: 32rem; }
+.search input { flex: 1; padding: .55rem .8rem; border: 1px solid #c8cabf; border-right: 0; border-radius: 5px 0 0 5px; font: inherit; background: white; }
+.search button { padding: 0 1rem; border-radius: 0 5px 5px 0; }
+.cart-count { margin-left: auto; font-weight: 600; }
+.store-main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+.results-page { display: grid; grid-template-columns: 13rem 1fr; gap: 2rem; align-items: start; }
+.filters { position: sticky; top: 5rem; display: grid; gap: 1rem; font-size: .92rem; }
+.filters fieldset { display: grid; gap: .35rem; margin: 0; padding: 0; border: 0; }
+.filters legend { margin-bottom: .4rem; font-weight: 600; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: #58664d; }
+.filters label, .swatch-option { display: flex; align-items: center; gap: .45rem; cursor: pointer; }
+.swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid #00000033; }
+button.secondary { padding: .5rem; background: transparent; color: #294b3d; border: 1px solid #294b3d; }
+button.secondary:hover:not(:disabled) { background: #eef1ea; }
+
+.results-bar { display: flex; align-items: end; justify-content: space-between; margin-bottom: 1rem; }
+.results-bar h1 { margin: 0; font: 400 2rem Georgia, serif; letter-spacing: -.03em; }
+.results-bar p { margin: .2rem 0 0; color: #686d63; font-size: .9rem; }
+.sort { display: flex; gap: .5rem; align-items: center; font-size: .9rem; }
+.sort select { padding: .4rem; font: inherit; border-radius: 5px; border: 1px solid #c8cabf; background: white; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.card { display: grid; gap: .2rem; color: inherit; text-decoration: none; }
+.card svg { width: 100%; border-radius: 8px; margin-bottom: .4rem; }
+.card:hover .card-name { text-decoration: underline; }
+.card-kind { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #58664d; }
+.card-name { font-weight: 600; }
+.card-color { font-size: .85rem; color: #686d63; }
+.card-price { font-weight: 600; font-size: 1.05rem; }
+.stars { color: #b7862c; font-size: .85rem; }
+.stars-empty { color: #d6d3c8; }
+.stars-count { color: #686d63; }
+.empty { padding: 3rem 0; color: #686d63; }
+
+.back { display: inline-block; margin-bottom: 1rem; color: #294b3d; }
+.product-main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: start; }
+.product-image { width: 100%; border-radius: 10px; }
+.product-info h1 { margin: .4rem 0; font: 400 2.6rem Georgia, serif; letter-spacing: -.04em; }
+.product-info .price { font-size: 1.6rem; font-weight: 600; margin: .8rem 0; color: #242a24; }
+.variants { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.variants legend { margin-bottom: .5rem; font-weight: 600; }
+.delivery { color: #3f6a4f; }
+.product-info > button { padding: .9rem 2.6rem; margin-top: .4rem; }
+.added { min-height: 1.4em; color: #3f6a4f; font-size: .9rem; }
+.product-info p { line-height: 1.6; color: #55594f; }
+.details { display: flex; gap: 3rem; }
+.details h2, .reviews h2 { font: 600 .8rem system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #58664d; }
+.details ul { padding-left: 1.1rem; margin: 0; line-height: 1.7; }
+.reviews { margin-top: 3rem; border-top: 1px solid #dadbd3; padding-top: 1rem; }
+.reviews ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.5rem; padding: 0; list-style: none; }
+.reviews h3 { margin: .3rem 0; font-size: 1rem; }
+.reviews li p { margin: 0 0 .4rem; line-height: 1.5; color: #55594f; }
+.reviews small { color: #686d63; }
+.not-found { padding: 4rem 0; text-align: center; }

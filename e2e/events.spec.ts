@@ -35,8 +35,39 @@ test("counts embedded clicks and cart updates independently and isolates the sta
     await page.getByText("AgentWatch", { exact: true }).click();
     await expectCounts(page, 0, 0);
 
-    await store.getByRole("img", { name: /chair/i }).click();
+    // Opening a product from the results is one browser click and no store update.
+    const src = await page.getByTitle("Shopping environment").getAttribute("src");
+    expect(src).toContain("#run=");
+    await store.getByRole("img", { name: "Black Alder Task Chair" }).click();
     await expectCounts(page, 1, 0);
+    // The in-store navigation must keep the run hash the shell bridge relies on.
+    await expect.poll(
+      /**
+       * Name: readStoreFrameURL
+       * Purpose: Read the current URL of the embedded store frame.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - The store frame's URL string, or undefined while no frame is on the store origin.
+       */
+      function readStoreFrameURL() {
+        return page.frames().find(
+          /**
+           * Name: isStoreFrame
+           * Purpose: Select the frame served from the store origin.
+           * Inputs:
+           *   - frame: One frame of the shell page.
+           *
+           * Output:
+           *   - A boolean that is true for the embedded store.
+           */
+          function isStoreFrame(frame) {
+            return frame.url().startsWith(storeOrigin);
+          },
+        )?.url();
+      },
+    ).toBe(`${storeOrigin}/products/alder-task-chair?variant=alder-task-chair-black${new URL(src!).hash}`);
     const add = store.getByRole("button", { name: "Add to cart" });
     await add.click();
     await expectCounts(page, 2, 1);
@@ -49,6 +80,7 @@ test("counts embedded clicks and cart updates independently and isolates the sta
     const standalone = await popup;
     await expect(standalone).toHaveURL(`${storeOrigin}/`);
     await expect(standalone.getByRole("status")).toHaveText("Cart (0)");
+    await standalone.getByRole("img", { name: "Black Alder Task Chair" }).click();
     await standalone.getByRole("button", { name: "Add to cart" }).click();
     await expect(standalone.getByRole("status")).toHaveText("Cart (1)");
     await expect(cart).toHaveText("Cart (2)");
@@ -70,9 +102,12 @@ test("refresh starts a new run and rejects stale and malformed iframe messages",
     await page.goto("/");
     const iframe = page.getByTitle("Shopping environment");
     const store = iframe.contentFrame();
+    const product = store.getByRole("img", { name: "Black Alder Task Chair" });
     const add = store.getByRole("button", { name: "Add to cart" });
+    await product.click();
+    await expectCounts(page, 1, 0);
     await add.click();
-    await expectCounts(page, 1, 1);
+    await expectCounts(page, 2, 1);
     const previousURL = await iframe.getAttribute("src");
     expect(previousURL).toContain("#run=");
     const previousRun = new URL(previousURL!).hash.slice("#run=".length);
@@ -81,6 +116,8 @@ test("refresh starts a new run and rejects stale and malformed iframe messages",
     await expect(store.getByRole("status")).toHaveText("Cart (0)");
     await expectCounts(page, 0, 0);
     await expect(iframe).not.toHaveAttribute("src", previousURL!);
+    await product.click();
+    await expectCounts(page, 1, 0);
 
     await add.evaluate(
       /**
@@ -105,10 +142,10 @@ test("refresh starts a new run and rejects stale and malformed iframe messages",
       },
       { previousRun, webOrigin },
     );
-    await expectCounts(page, 0, 0);
+    await expectCounts(page, 1, 0);
     // A real click exercises both streams after the queued invalid messages.
     await add.click();
-    await expectCounts(page, 1, 1);
+    await expectCounts(page, 2, 1);
     await expect(store.getByRole("status")).toHaveText("Cart (1)");
   },
 );
