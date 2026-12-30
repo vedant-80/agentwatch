@@ -93,3 +93,17 @@ Open the [standalone store](http://127.0.0.1:5174). It starts on **Chairs** with
 A product is listed only when one of its variants matches every filter and search term on its
 own. That variant is preselected. Halden at exactly $150 is excluded from "Under $150". See the
 [storefront decisions](docs/decisions/0005-storefront.md).
+
+## Verify milestone 06
+
+Everything below works with the mouse alone. Nothing is charged and no details are needed.
+
+| Action | Expected |
+| --- | --- |
+| Add a black Alder and a white Tove, then click **View cart** | 2 lines, subtotal $208.00, free shipping, tax $17.16, total $225.16 |
+| Set Alder's quantity to 3 and remove the Tove | Cart (3), total $418.93 |
+| **Proceed to checkout**, then **Place order** | Demo delivery details and demo payment, then "Order CH-1001 is confirmed." with Cart (0) |
+| Press browser Back | The empty cart, never the checkout |
+| Buy a single $69 Perch stool | $9.99 shipping below $100 and tax on the subtotal only, total $84.68 |
+
+See the [cart and checkout decisions](docs/decisions/0006-cart-checkout.md).

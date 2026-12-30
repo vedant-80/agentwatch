@@ -84,14 +84,15 @@ function SearchBox({ route, navigate }: { route: Route; navigate: Navigate }) {
  *   - quantity: Number of units in the cart.
  *
  * Output:
- *   - A header element. Its cart count is the page's only status region, which tests and the runner read.
+ *   - A header element. Its cart count links to the cart and is the page's only status region, which tests and the
+ *     runner read.
  */
 export function Header({ route, navigate, quantity }: { route: Route; navigate: Navigate; quantity: number }) {
   return (
     <header className="store-header">
       <RouteLink className="logo" to={resultsRoute()} navigate={navigate}>Chairly</RouteLink>
       <SearchBox key={`${route.page}:${routeText(route)}`} route={route} navigate={navigate} />
-      <span className="cart-count" role="status">Cart ({quantity})</span>
+      <RouteLink className="cart-count" to={{ page: "cart" }} navigate={navigate} label={`Cart (${quantity})`}><span role="status">Cart ({quantity})</span></RouteLink>
     </header>
   );
 }

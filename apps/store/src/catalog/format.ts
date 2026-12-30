@@ -45,12 +45,12 @@ export function formatDelivery(delivery: { minDays: number; maxDays: number }): 
  * Name: variantName
  * Purpose: Name one color of a product the way shoppers and image labels see it.
  * Inputs:
- *   - product: The product.
+ *   - product: Anything carrying the product's display name: a catalog Product or a placed order line.
  *   - color: The variant's upholstery color.
  *
  * Output:
  *   - A string such as "Black Alder Task Chair".
  */
-export function variantName(product: Product, color: Color): string {
+export function variantName(product: Pick<Product, "name">, color: Color): string {
   return `${colors[color]} ${product.name}`;
 }

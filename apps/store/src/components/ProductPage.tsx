@@ -5,7 +5,7 @@ import { productRoute, resultsRoute } from "../routing/route";
 import type { Navigate } from "../routing/useRoute";
 import { ChairImage } from "./ChairImage";
 import { ColorOption } from "./ColorOption";
-import { BackLink } from "./RouteLink";
+import { BackLink, RouteLink } from "./RouteLink";
 import { Stars } from "./Stars";
 
 /**
@@ -168,7 +168,10 @@ export function ProductPage({ product, variant, navigate, onAdd }: {
           <VariantOptions product={product} selected={variant} onSelect={showVariant} />
           <p className="delivery">{formatDelivery(product.delivery)}</p>
           <button type="button" onClick={addSelected}>Add to cart</button>
-          <p className="added" aria-live="polite">{added && `Added ${variantName(product, added.color)} to cart`}</p>
+          <p className="added" aria-live="polite">
+            {added && `Added ${variantName(product, added.color)} to cart`}
+            {added && <> · <RouteLink to={{ page: "cart" }} navigate={navigate}>View cart</RouteLink></>}
+          </p>
           <p>{product.description}</p>
           <div className="details">
             <DetailList title="Materials" items={product.materials} />

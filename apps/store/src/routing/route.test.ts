@@ -100,9 +100,27 @@ describe("store routes",
         expect(parse(formatRoute(product))).toEqual(product);
         expect(parse("/products/alder-task-chair/")).toEqual({ ...product, variantId: null });
         expect(formatRoute({ ...product, variantId: null })).toBe("/products/alder-task-chair");
-        for (const path of ["/products/", "/products/Alder", "/products/a/b", "/cart", "/index.html"]) {
+        for (const path of ["/products/", "/products/Alder", "/products/a/b", "/carts", "/cart/extra", "/checkout/now", "/orders/1001", "/orders/CH-", "/orders/ch-1001", "/index.html"]) {
           expect(parse(path)).toEqual({ page: "not-found" });
         }
+      });
+    test("decodes the cart, checkout and order confirmation pages",
+      /**
+       * Name: checkPurchaseRoutes
+       * Purpose: The 06 pages round-trip, and order numbers keep their CH- prefix.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void); throws on failure.
+       */
+      function checkPurchaseRoutes() {
+        for (const route of [{ page: "cart" }, { page: "checkout" }, { page: "order", orderId: "CH-1001" }] satisfies Route[]) {
+          expect(parse(formatRoute(route))).toEqual(route);
+        }
+        expect(formatRoute({ page: "order", orderId: "CH-1001" })).toBe("/orders/CH-1001");
+        expect(parse("/cart/")).toEqual({ page: "cart" });
+        expect(parse("/checkout?step=2")).toEqual({ page: "checkout" });
       });
   },
 );

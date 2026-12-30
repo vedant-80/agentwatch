@@ -10,4 +10,4 @@
 | Should the session own the run lifecycle as explicit states? | 04 ends a bot run with `session.finish()` called from the fixture script. Stop and retry will need running, finished, stopped and failed states with one owner. | 20 |
 | Should a closing browser block the next run? | The slot is released only after `browser.close()` resolves, so Back to human followed quickly by Run bot can briefly show "Runner busy". | 20 |
 | Where should the purchase objective be evaluated? | The catalog and `passesFilters` live in `apps/store`. Evaluating in the store and emitting a store event keeps the catalog private; evaluating in the shell requires a shared catalog package. Owner to decide. | 07 |
-| Should an order snapshot product, color and price at purchase? | 07 judges the purchased variant. A snapshot keeps that judgment independent of later catalog edits. Proposed: yes. | 06 |
+| Should `Shop` announce an order placement itself? | 07 needs an order-placed store event for the shell's objective check. Emitting from the app's placeOrder handler works; a Shop event would let a 12 store adapter subscribe directly. | 07 and 12 |
