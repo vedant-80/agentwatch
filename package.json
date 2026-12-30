@@ -13,6 +13,7 @@
     "test": "vitest run packages apps && node --test tests/*.test.mjs"
   },
   "devDependencies": {
+    "@agentwatch/contracts": "workspace:*",
     "@playwright/test": "1.65.0",
     "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",

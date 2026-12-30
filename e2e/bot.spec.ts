@@ -1,5 +1,6 @@
 import { expect, test, type WebSocket } from "@playwright/test";
-import { runFixture, type Frame } from "../apps/runner/src/runner";
+import type { Frame } from "@agentwatch/contracts";
+import { runFixture } from "../apps/runner/src/runner";
 import { runnerPort } from "../local-servers";
 
 declare global {
@@ -63,7 +64,8 @@ function shoppingState({ image, capturedAt, rssBytes, ...state }: Frame) {
 test("spectator input leaves the bot run unchanged and the viewport returns to human mode",
   /**
    * Name: verifyBotViewport
-   * Purpose: Compare the streamed run under spectator input to an undisturbed run and verify its display.
+   * Purpose: Compare the streamed run under spectator hover, click and typing to an undisturbed run,
+   *   confirm no message is sent to the runner and verify its display.
    * Inputs:
    *   - page: Playwright Page fixture displaying the shell.
    *   - browser: Playwright Browser fixture for the independent baseline.
@@ -115,7 +117,9 @@ test("spectator input leaves the bot run unchanged and the viewport returns to h
        *   - None (void)
        */
       function recordFrame({ payload }: { payload: string | Buffer }) {
-        received.push(JSON.parse(payload.toString()));
+        const { runId, ...frame } = JSON.parse(payload.toString());
+        expect(runId).toMatch(/^[0-9a-f-]{36}$/i);
+        received.push(frame);
       }
       /**
        * Name: countSent
@@ -141,11 +145,13 @@ test("spectator input leaves the bot run unchanged and the viewport returns to h
     await page.evaluate(observeFixtureInputs);
     await image.hover({ position: { x: 20, y: 20 } });
     await image.hover({ position: { x: 300, y: 200 } });
+    await image.click({ position: { x: 300, y: 200 } });
     await page.keyboard.type("spectator");
     await page.keyboard.press("Tab");
     const local = await page.evaluate(readFixtureInputs);
     expect(local.pointermove).toBeGreaterThanOrEqual(2);
     expect(local.keydown).toBeGreaterThanOrEqual(10);
+    expect(local.click).toBeGreaterThanOrEqual(1);
     expect(received.at(-1)?.stage).toBe("results");
 
     await expect(page.getByText("Added to cart", { exact: true })).toBeVisible({ timeout: 15_000 });

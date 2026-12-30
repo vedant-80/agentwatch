@@ -48,7 +48,9 @@ The standalone page does not publish events. Only totals stay in memory.
 
 - `apps/web` owns the surrounding interface and shopping viewport.
 - `apps/store` owns the independent shopping experience.
-- `packages/contracts` defines the two message formats and their validation tests.
+- `apps/runner` drives the local bot browser. `session.ts` owns control state, `runner.ts`
+  the browser, `sandbox.ts` its confinement and `server.ts` the WebSocket transport.
+- `packages/contracts` defines the iframe messages and the runner protocol with their validation.
 - `tests` checks local Vite origins and application entry points.
 - [Development milestones](docs/Development%20Milestones.md) tracks the planned sequence.
   The repository owns implementation docs. See [decisions](docs/decisions) and [open questions](docs/open-questions.md).
@@ -59,3 +61,14 @@ Select **Run bot** in the shell. The local browser opens the product and adds on
 Pointer and keyboard input over the preview should have no effect. The preview ends with
 two clicks and one chair. **Back to human** starts a new, empty store. The frame timing
 and memory readings are described in [the experiment notes](docs/decisions/0003-local-browser.md).
+
+## Verify milestone 04
+
+Start **Run bot** and press Escape while the chair is visible. The controls should
+show **Paused**. Try **Take over**, then **Resume**. Click the action button inside
+the preview to drive the same page. Only deliberate clicks are forwarded in this
+experiment. **Back to human** ends the run and resets the store. A second bot
+request during a paused run should show a busy message.
+
+See [control decisions](docs/decisions/0004-control-channel.md) for the difference
+between takeover and starting a new session.
