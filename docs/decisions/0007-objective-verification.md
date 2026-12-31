@@ -10,6 +10,7 @@ This follows the owner's direction that AgentWatch should become an extensible s
 - `apps/web/src/tasks/purchaseTask.ts` defines a generic `PurchaseTask` as named criteria over purchase records. It knows nothing about Chairly.
 - `apps/web/src/tasks/flagship.ts` defines the flagship task ("Find and purchase a black office chair under $150") using Chairly's category and color identifiers.
 - Another site can be given tasks by reporting `order_placed` records.
+- The shell's human view only composes parts. `useStoreStream` is the single port for validated site messages; it hands each one to listeners such as `useStreamCounts` (the counters) and `tasks/useRunTask` (the judge). Later consumers, such as the 09–14 recorder and overlay, add a listener instead of growing the view. `tasks/format.ts` holds display formatting shared by task definitions and `TaskPanel`, so the generic panel does not depend on the flagship task.
 
 **Rules (owner decision on the mixed-cart rule).**
 - An order meets the task when at least one purchased unit satisfies every criterion. Other items are counted ("1 of 3 units qualify") but never fail it.

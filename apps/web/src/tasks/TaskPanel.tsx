@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { dollars } from "./flagship";
+import { dollars } from "./format";
 import type { OrderOutcome, PurchaseTask } from "./purchaseTask";
 
 /**

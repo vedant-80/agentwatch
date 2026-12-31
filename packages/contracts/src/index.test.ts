@@ -10,7 +10,8 @@ const order = { ...base, stream: "store", type: "order_placed", orderId: "CH-100
 describe("versioned store bridge",
   /**
    * Name: registerContractTests
-   * Purpose: Register acceptance and rejection cases for the two message formats.
+   * Purpose: Register acceptance and rejection cases for the click, cart update and order message formats,
+   *   including the field each rejection is attributed to.
    * Inputs:
    *   - None
    *
@@ -57,6 +58,61 @@ describe("versioned store bridge",
        */
       function rejectInvalidPayload(data) {
         expect(messageSchema.safeParse(data).success).toBe(false);
+      },
+    );
+
+    it.each([
+      [{ ...click, stream: "store" }, "invalid_value", ["stream"]],
+      [{ ...cart, stream: "browser" }, "invalid_value", ["stream"]],
+      [{ ...order, stream: "browser" }, "invalid_value", ["stream"]],
+      [{ ...cart, type: "order_placed" }, "invalid_type", ["orderId"]],
+      [{ ...order, type: "order_cancelled" }, "invalid_union", ["type"]],
+      [{ ...click, operator: "human" }, "unrecognized_keys", []],
+      [{ ...cart, items: [line] }, "unrecognized_keys", []],
+      [{ ...order, total: 13965 }, "unrecognized_keys", []],
+      [{ ...order, items: [] }, "too_small", ["items"]],
+      [{ ...order, items: Array(51).fill(line) }, "too_big", ["items"]],
+      [{ ...order, orderId: "" }, "too_small", ["orderId"]],
+      [{ ...order, items: [line, { ...line, unitPrice: 129.99 }] }, "invalid_type", ["items", 1, "unitPrice"]],
+      [{ ...order, items: [{ ...line, unitPrice: "12900" }] }, "invalid_type", ["items", 0, "unitPrice"]],
+      [{ ...order, items: [{ ...line, unitPrice: -1 }] }, "too_small", ["items", 0, "unitPrice"]],
+      [{ ...order, items: [{ ...line, quantity: 0 }] }, "too_small", ["items", 0, "quantity"]],
+      [{ ...order, items: [{ ...line, quantity: 1.5 }] }, "invalid_type", ["items", 0, "quantity"]],
+      [{ ...order, items: [{ ...line, color: "" }] }, "too_small", ["items", 0, "color"]],
+      [{ ...order, items: [{ ...line, email: "x@example.com" }] }, "unrecognized_keys", ["items", 0]],
+    ] as const)("rejects %j with %s at its mutated field",
+      /**
+       * Name: rejectForIntendedReason
+       * Purpose: Check that each malformed message fails on the field the case changes, so a case cannot pass
+       *   by being rejected for some unrelated reason now that the union is discriminated by type.
+       * Inputs:
+       *   - data: A valid message with one field changed, added or swapped.
+       *   - code: The Zod issue code expected for that change.
+       *   - path: The path of the expected issue within the message.
+       *
+       * Output:
+       *   - None (void)
+       */
+      function rejectForIntendedReason(data, code, path) {
+        const result = messageSchema.safeParse(data);
+        expect(result.success).toBe(false);
+        expect(result.error?.issues).toContainEqual(expect.objectContaining({ code, path }));
+      },
+    );
+
+    it("accepts an order with the maximum of 50 lines and keeps every one",
+      /**
+       * Name: acceptLargestOrder
+       * Purpose: Check the upper item limit is inclusive, so a full 50-line order is judged rather than dropped.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void)
+       */
+      function acceptLargestOrder() {
+        const largest = { ...order, items: Array(50).fill(line) };
+        expect(messageSchema.parse(largest)).toEqual(largest);
       },
     );
   },

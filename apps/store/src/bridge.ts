@@ -11,7 +11,7 @@ const runId = window.parent === window
  * Name: publish
  * Purpose: Send a store message to the parent window at the configured shell origin.
  * Inputs:
- *   - message: StoreMessage containing a versioned click or cart update.
+ *   - message: StoreMessage containing a versioned click, cart update or placed order.
  *
  * Output:
  *   - None (void)

@@ -149,5 +149,49 @@ describe("flagship purchase task",
         expect(decideRun([miss1, miss2])).toBe(miss2);
         expect(decideRun([miss1, hit, miss2])).toBe(hit);
       });
+
+    test("the first qualifying item and the first met order are the ones reported",
+      /**
+       * Name: checkFirstMatchesStand
+       * Purpose: When several items qualify, the first one in the order is shown, with every qualifying unit
+       *   counted; when several orders meet the task, the first met order keeps deciding the run.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void); throws on failure.
+       */
+      function checkFirstMatchesStand() {
+        const blue = item({ sku: "brisk-ergonomic-chair-blue", name: "Brisk Ergonomic Chair", color: "blue" });
+        const alder = item({ quantity: 2 });
+        const corvo = item({ sku: "corvo-mesh-office-chair-black", name: "Corvo Mesh Office Chair", unitPrice: 14999 });
+        const outcome = evaluateOrder(flagshipTask, "CH-8", [blue, alder, corvo]);
+        expect(outcome).toMatchObject({ met: true, judged: alder, qualifyingUnits: 3, totalUnits: 4 });
+        expect(outcome.judged).toBe(alder);
+
+        const firstHit = evaluateOrder(flagshipTask, "CH-9", [alder]);
+        const secondHit = evaluateOrder(flagshipTask, "CH-10", [corvo]);
+        const miss = evaluateOrder(flagshipTask, "CH-11", [blue]);
+        expect(decideRun([miss, firstHit, secondHit, miss])).toBe(firstHit);
+      });
+
+    test("price is judged per unit, so a quantity whose line total exceeds the limit still qualifies",
+      /**
+       * Name: checkUnitPriceNotLineTotal
+       * Purpose: Three $149.99 chairs cost $449.97 as a line, yet each unit is under $150 and meets the task;
+       *   a single unit at the limit still misses whatever the quantity.
+       * Inputs:
+       *   - None
+       *
+       * Output:
+       *   - None (void); throws on failure.
+       */
+      function checkUnitPriceNotLineTotal() {
+        expect(evaluateOrder(flagshipTask, "CH-12", [item({ unitPrice: 14999, quantity: 3 })])).toMatchObject({
+          met: true, qualifyingUnits: 3, totalUnits: 3,
+        });
+        expect(verdicts([item({ unitPrice: 14999, quantity: 3 })])).toEqual(["color:met(Black)", "category:met(Office)", "price:met($149.99)"]);
+        expect(evaluateOrder(flagshipTask, "CH-13", [item({ unitPrice: 15000, quantity: 1 })]).met).toBe(false);
+      });
   },
 );

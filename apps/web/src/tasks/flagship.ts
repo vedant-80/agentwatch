@@ -1,34 +1,9 @@
 import type { PurchasedItem } from "@agentwatch/contracts";
+import { dollars, titleCase } from "./format";
 import type { PurchaseTask } from "./purchaseTask";
 
 /** The flagship task's price limit in cents. A unit must cost strictly less, before tax and shipping. */
 export const flagshipLimit = 15000;
-
-/**
- * Name: dollars
- * Purpose: Format a cent amount as US dollars for result text.
- * Inputs:
- *   - cents: An integer amount in cents.
- *
- * Output:
- *   - A string such as "$149.99".
- */
-export function dollars(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
-
-/**
- * Name: titleCase
- * Purpose: Capitalize an identifier for display, such as "black" to "Black".
- * Inputs:
- *   - value: A lowercase identifier.
- *
- * Output:
- *   - The value with its first letter capitalized.
- */
-function titleCase(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
 
 /**
  * The guided task in the Chairly shopping environment. Category and color are Chairly's catalog identifiers,
