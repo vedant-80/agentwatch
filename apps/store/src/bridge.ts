@@ -1,4 +1,5 @@
-import type { StoreMessage } from "@agentwatch/contracts";
+import type { PurchasedItem, StoreMessage } from "@agentwatch/contracts";
+import type { Order } from "./checkout/order";
 import { webOrigin } from "../../../local-servers";
 
 // A standalone store stays silent even if opened with a copied run URL.
@@ -10,7 +11,7 @@ const runId = window.parent === window
  * Name: publish
  * Purpose: Send a store message to the parent window at the configured shell origin.
  * Inputs:
- *   - message: StoreMessage containing a versioned click or cart update.
+ *   - message: StoreMessage containing a versioned click, cart update or placed order.
  *
  * Output:
  *   - None (void)
@@ -71,4 +72,44 @@ export function watchClicks() {
 export function publishCart(quantity: number) {
   if (!runId) return;
   publish({ version: 1, runId, stream: "store", type: "cart_updated", quantity });
+}
+
+/**
+ * Name: toPurchasedItems
+ * Purpose: Translate an order's snapshot lines into the site-independent purchase records the shell judges.
+ *   Category and color are catalog identifiers such as "office" and "black"; prices are cents before tax.
+ * Inputs:
+ *   - order: The placed order.
+ *
+ * Output:
+ *   - An array of PurchasedItem records in order-line order.
+ */
+export function toPurchasedItems(order: Order): PurchasedItem[] {
+  const items: PurchasedItem[] = [];
+  for (const line of order.lines) {
+    items.push({
+      sku: line.variantId,
+      name: line.name,
+      category: line.category,
+      color: line.color,
+      unitPrice: line.unitPrice,
+      quantity: line.quantity,
+    });
+  }
+  return items;
+}
+
+/**
+ * Name: publishOrder
+ * Purpose: Report a placed order to the shell when a run is active, so the shell can judge the task.
+ *   The store itself never knows what the task is.
+ * Inputs:
+ *   - order: The placed order.
+ *
+ * Output:
+ *   - None (void)
+ */
+export function publishOrder(order: Order) {
+  if (!runId) return;
+  publish({ version: 1, runId, stream: "store", type: "order_placed", orderId: order.id, items: toPurchasedItems(order) });
 }

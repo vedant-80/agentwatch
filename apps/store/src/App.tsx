@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { publishCart, watchClicks } from "./bridge";
+import { publishCart, publishOrder, watchClicks } from "./bridge";
 import { cartQuantity } from "./cart/cart";
 import { findProduct, selectVariant } from "./catalog/lookup";
 import { catalog } from "./catalog/products";
@@ -49,8 +49,9 @@ function Page({ route, navigate, snapshot, shop }: { route: Route; navigate: Nav
 
   /**
    * Name: placeOrder
-   * Purpose: Purchase the cart and show its confirmation in place of the checkout entry, so Back cannot return to
-   *   a checkout that would purchase again. A repeated click finds the cart empty and does nothing.
+   * Purpose: Purchase the cart, report the order to the shell and show its confirmation in place of the checkout
+   *   entry, so Back cannot return to a checkout that would purchase again. A repeated click finds the cart empty
+   *   and does nothing.
    * Inputs:
    *   - None
    *
@@ -59,7 +60,9 @@ function Page({ route, navigate, snapshot, shop }: { route: Route; navigate: Nav
    */
   function placeOrder() {
     const order = shop.placeOrder();
-    if (order) navigate({ page: "order", orderId: order.id }, "replace");
+    if (!order) return;
+    publishOrder(order);
+    navigate({ page: "order", orderId: order.id }, "replace");
   }
 
   switch (route.page) {

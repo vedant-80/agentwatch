@@ -74,3 +74,46 @@ it("keeps a standalone store silent even with a run fragment",
     expect(page.postMessage).not.toHaveBeenCalled();
   },
 );
+
+it("reports a placed order as validated, site-independent purchase records and stays silent standalone",
+  /**
+   * Name: verifyOrderReport
+   * Purpose: Verify that an embedded store posts one order_placed message that passes the shared contract, with
+   *   every line's identifiers, unit price before tax and quantity, and that a standalone store posts nothing.
+   * Inputs:
+   *   - None
+   *
+   * Output:
+   *   - Promise<void> that resolves when all assertions pass.
+   */
+  async function verifyOrderReport() {
+    const { messageSchema } = await import("@agentwatch/contracts");
+    const { addToCart, emptyCart, setQuantity } = await import("./cart/cart");
+    const { catalog } = await import("./catalog/products");
+    const { createOrder } = await import("./checkout/order");
+    const cart = setQuantity(addToCart(addToCart(emptyCart, "brisk-ergonomic-chair-blue"), "perch-bar-stool-white"), "perch-bar-stool-white", 2);
+    const order = createOrder("CH-1001", cart, catalog);
+
+    const postMessage = vi.fn();
+    vi.stubGlobal("window", { parent: { postMessage }, location: { hash: `#run=${runId}` } });
+    const embedded = await import("./bridge");
+    embedded.publishOrder(order);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    const [message, origin] = postMessage.mock.calls[0];
+    expect(origin).toBe(webOrigin);
+    expect(messageSchema.parse(message)).toEqual({
+      version: 1, runId, stream: "store", type: "order_placed", orderId: "CH-1001",
+      items: [
+        { sku: "brisk-ergonomic-chair-blue", name: "Brisk Ergonomic Chair", category: "office", color: "blue", unitPrice: 12900, quantity: 1 },
+        { sku: "perch-bar-stool-white", name: "Perch Bar Stool", category: "stool", color: "white", unitPrice: 6900, quantity: 2 },
+      ],
+    });
+
+    vi.resetModules();
+    const page = { postMessage: vi.fn(), location: { hash: `#run=${runId}` } };
+    vi.stubGlobal("window", Object.assign(page, { parent: page }));
+    const standalone = await import("./bridge");
+    standalone.publishOrder(order);
+    expect(page.postMessage).not.toHaveBeenCalled();
+  },
+);
